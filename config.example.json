@@ -1,0 +1,9 @@
+{
+  "vaultPath": "C:\\Users\\you\\path\\to\\vault",
+  "port": 8765,
+  "token": "",
+  "syncFolder": "x. Organize/Sync",
+  "imageFolder": "y. Reference/Media/Images",
+  "videoFolder": "y. Reference/Media/Videos",
+  "preview": true
+}

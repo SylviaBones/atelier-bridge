@@ -1,0 +1,42 @@
+{
+  "name": "atelier-bridge",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Hub between the phone capture app, the Atelier Dashboard plugin, and the Obsidian vault.",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "start": "tsx src/cli.ts",
+    "fake-phone": "tsx tools/fake-phone.ts",
+    "fake-plugin": "tsx tools/fake-plugin.ts",
+    "press-sync": "tsx tools/press-sync.ts",
+    "check": "tsc --noEmit",
+    "build:app": "esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:bufferutil --external:utf-8-validate --outfile=dist/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload.cjs",
+    "app": "npm run build:app && electron .",
+    "dist": "npm run build:app && electron-builder --win"
+  },
+  "build": {
+    "appId": "local.atelier.bridge",
+    "productName": "Atelier Bridge",
+    "files": [
+      "dist/**",
+      "ui/**",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    }
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/ws": "^8.5.12",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.0",
+    "esbuild": "^0.21.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.4.0"
+  }
+}
