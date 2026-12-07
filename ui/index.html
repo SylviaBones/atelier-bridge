@@ -24,7 +24,21 @@
   button:hover, .btn:hover { background: rgba(181,124,255,.4); }
   button.ghost { border-color: var(--line); background: none; color: var(--muted); }
   button.mini { padding: 1px 8px; font-size: .75rem; }
-  nav { overflow: auto; border-right: 1px solid var(--line); padding: 10px 10px 40px; }
+  nav { overflow: auto; border-right: 1px solid var(--line); padding: 10px 10px 40px; scrollbar-width: thin; scrollbar-color: rgba(230,184,92,.25) transparent; }
+  nav::-webkit-scrollbar, main::-webkit-scrollbar { width: 3px; height: 3px; }
+  nav::-webkit-scrollbar-thumb, main::-webkit-scrollbar-thumb { background: rgba(230,184,92,.25); border-radius: 3px; }
+  nav::-webkit-scrollbar-track, main::-webkit-scrollbar-track { background: transparent; }
+  /* folded: the menu shrinks to one button; in the Dashboard Creator it goes away and the creator's Back returns */
+  body.folded { grid-template-columns: 44px 1fr; }
+  body.folded nav { padding: 10px 4px; overflow: hidden; }
+  body.folded nav > :not(.fold) { display: none; }
+  nav .fold { display: flex; justify-content: flex-end; margin: -4px 0 4px; }
+  body.folded nav .fold { justify-content: center; }
+  nav .fold button { padding: 2px 9px; }
+  body.designing { grid-template-columns: 0 1fr; }
+  body.designing nav { display: none; }
+  main { grid-column: 2; grid-row: 2; }
+  body.designing main { grid-column: 1 / -1; }
   nav h2 { margin: 14px 6px 4px; font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
   nav a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .9rem; }
   nav a:hover { background: rgba(181,124,255,.15); }
@@ -89,6 +103,7 @@ const DEFAULT_MENU = [
   { name: "System", items: ["Sleep / Shut down", "Pairing & access", "Health", "Downloads", { title: "Settings", open: "settings" }] },
 ];
 const norm = (m) => m.map((g) => ({ name: g.name, items: g.items.map((it) => (typeof it === "string" ? { title: it } : { ...it })).map((it) => ({ ...it, id: it.id || slug(g.name + " " + it.title) })) }));
+const HOME = "apps-atelier-bridge"; // the app opens on Apps › Atelier Bridge
 let MENU = norm(DEFAULT_MENU), PAGES = {}, LAYOUTS = {}, editing = false, cur = null, status = null;
 
 async function loadAll() {
@@ -99,14 +114,16 @@ async function loadAll() {
 const allItems = () => MENU.flatMap((g) => g.items);
 const pageMade = (it) => { const p = PAGES[it.id]; const L = p && LAYOUTS[p.layout]; return !!(L && L.widgets && L.widgets.length); };
 
+const foldBtn = () => `<div class="fold"><button class="mini ghost" data-fold title="${document.body.classList.contains("folded") ? "Open the menu" : "Fold the menu away"}" aria-label="${document.body.classList.contains("folded") ? "Open the menu" : "Fold the menu"}">${document.body.classList.contains("folded") ? "☰" : "«"}</button></div>`;
+function setFold(on, remember = true) { document.body.classList.toggle("folded", on); if (remember) try { localStorage.setItem("bridge-fold", on ? "1" : ""); } catch (_) {} renderNav(); }
 function renderNav() {
   const n = $("nav");
   if (!editing) {
-    n.innerHTML = MENU.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) =>
+    n.innerHTML = foldBtn() + MENU.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) =>
       `<a href="#page=${encodeURIComponent(it.id)}" class="${cur === it.id ? "on" : ""}" data-id="${esc(it.id)}">${esc(it.title)}${pageMade(it) ? '<span class="made" title="This page has been made"></span>' : ""}</a>`).join("")).join("");
     return;
   }
-  n.innerHTML = MENU.map((g, gi) => `<div class="ed"><input class="g" data-g="${gi}" value="${esc(g.name)}" aria-label="Group name">
+  n.innerHTML = foldBtn() + MENU.map((g, gi) => `<div class="ed"><input class="g" data-g="${gi}" value="${esc(g.name)}" aria-label="Group name">
       <button class="mini ghost" data-mv="${gi}|-1" title="Move group up">↑</button><button class="mini ghost" data-mv="${gi}|1" title="Move group down">↓</button><button class="mini ghost" data-rmg="${gi}" title="Remove group">✕</button></div>` +
     g.items.map((it, ii) => `<div class="ed"><input data-i="${gi}|${ii}" value="${esc(it.title)}" aria-label="Item name">
       <button class="mini ghost" data-mvi="${gi}|${ii}|-1" title="Move up">↑</button><button class="mini ghost" data-mvi="${gi}|${ii}|1" title="Move down">↓</button><button class="mini ghost" data-rmi="${gi}|${ii}" title="Remove">✕</button></div>`).join("") +
@@ -123,6 +140,7 @@ $("nav").addEventListener("input", (e) => {
 });
 $("nav").addEventListener("click", async (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.fold != null) return setFold(!document.body.classList.contains("folded"));
   const d = b.dataset, mv = (arr, i, s) => { const j = i + s; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
   if (d.mv) { const [g, s] = d.mv.split("|").map(Number); mv(MENU, g, s); }
   if (d.mvi) { const [g, i, s] = d.mvi.split("|").map(Number); mv(MENU[g].items, i, s); }
@@ -141,21 +159,41 @@ $("editMenu").onclick = () => { editing = !editing; $("editMenu").textContent = 
 function show(id) {
   const it = allItems().find((x) => x.id === id) || allItems().find((x) => slug(x.title) === id);
   cur = it ? it.id : null; renderNav();
-  const m = $("main"); $("pageAct").innerHTML = "";
+  const m = $("main"); $("pageAct").innerHTML = ""; document.body.classList.remove("designing");
   if (!it) { m.innerHTML = `<div class="empty"><h2>Welcome back</h2><p>Pick a page on the left.</p></div>`; return; }
-  if (it.open === "creator") { location.href = "/creator/"; return; }
-  if (it.open === "sync") { location.href = "/sync"; return; }
+  if (it.open === "creator") return frame("/creator/?embed=1", it.title, true);
+  if (it.open === "sync") return frame("/sync?embed=1", it.title);
   if (it.open === "settings") return showSettings();
   const q = `page=${encodeURIComponent(it.id)}&name=${encodeURIComponent(it.title)}`;
   if (pageMade(it)) {
-    $("pageAct").innerHTML = `<a class="btn" href="/creator/?${q}" title="Open this page in the Dashboard Creator">✎ Edit page</a>`;
+    $("pageAct").innerHTML = `<a class="btn" href="#edit=${encodeURIComponent(it.id)}" title="Open this page in the Dashboard Creator">✎ Edit page</a>`;
     m.innerHTML = `<iframe src="/creator/?${q}&view=1" title="${esc(it.title)}"></iframe>`;
   } else {
-    m.innerHTML = `<div class="pagehead"><a class="btn" href="/creator/?${q}" title="Design this page in the Dashboard Creator">✦ Create page</a></div>
+    m.innerHTML = `<div class="pagehead"><a class="btn" href="#edit=${encodeURIComponent(it.id)}" title="Design this page in the Dashboard Creator">✦ Create page</a></div>
       <div class="empty"><h2>${esc(it.title)}</h2><p>This page hasn't been made yet.<br>Create it in the Dashboard Creator; once it's saved, it shows here.</p></div>`;
   }
 }
-addEventListener("hashchange", () => show(decodeURIComponent((location.hash.match(/page=([^&]+)/) || [])[1] || "")));
+// the creator (or the sync page) inside the main pane; while you design, the menu steps aside entirely
+function frame(src, title, design) {
+  $("main").innerHTML = `<iframe src="${esc(src)}" title="${esc(title)}"></iframe>`;
+  document.body.classList.toggle("designing", !!design);
+}
+function edit(id) {
+  const it = allItems().find((x) => x.id === id); if (!it) return show("");
+  cur = it.id; renderNav(); $("pageAct").innerHTML = "";
+  frame(`/creator/?embed=1&page=${encodeURIComponent(it.id)}&name=${encodeURIComponent(it.title)}`, it.title, true);
+}
+function route() {
+  document.body.classList.remove("designing");
+  const e = location.hash.match(/edit=([^&]+)/); if (e) return edit(decodeURIComponent(e[1]));
+  show(decodeURIComponent((location.hash.match(/page=([^&]+)/) || [])[1] || HOME));
+}
+addEventListener("hashchange", route);
+// the creator's Back button, when there's nothing left to go back to inside it, returns here
+addEventListener("message", (e) => {
+  if (e.origin !== location.origin || e.data?.t !== "bridge-back") return;
+  const p = e.data.page; location.hash = p ? "page=" + encodeURIComponent(p) : "page=" + HOME;
+});
 
 /* ---- Settings (built in) */
 async function showSettings() {
@@ -215,8 +253,8 @@ const ev = new EventSource("/api/store/events");
 ev.addEventListener("change", async (e) => { const c = JSON.parse(e.data).collection; if (["pages", "layouts", "app"].includes(c)) { await loadAll(); if (!editing) renderNav(); } });
 
 (async () => {
-  await loadAll(); renderNav(); connect();
-  show(decodeURIComponent((location.hash.match(/page=([^&]+)/) || [])[1] || ""));
+  try { if (localStorage.getItem("bridge-fold")) document.body.classList.add("folded"); } catch (_) {}
+  await loadAll(); renderNav(); connect(); route();
 })();
 </script>
 </body>

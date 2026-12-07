@@ -425,6 +425,9 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .ov-scroll .fakebar i{position:absolute;left:0;right:0;border-radius:3px;background:var(--gold);opacity:.7}
 .iic{display:inline-block;vertical-align:-.15em;line-height:1}
 .dtok{display:inline-block;padding:0 6px;margin:0 1px;border-radius:999px;font-size:.85em;line-height:1.45;background:color-mix(in srgb,var(--gold) 18%,transparent);border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);color:var(--gold);white-space:nowrap;vertical-align:.05em}
+.fdash h4{margin:14px 0 6px;font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}.fdash h4 small{margin-left:8px;color:var(--muted);letter-spacing:0}
+.fdr{display:flex;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:6px;background:var(--hull)}.fdr .nm{font-weight:600}.fdr .end{margin-left:auto;display:flex;gap:6px}
+.fdr .sw{display:flex}.fdr .sw i{width:14px;height:14px;border-radius:50%;margin-right:-4px;border:1px solid rgba(255,255,255,.25)}
 .dtok.cab{background:color-mix(in srgb,var(--violet) 18%,transparent);border-color:color-mix(in srgb,var(--violet) 60%,transparent);color:var(--violet)}
 .dtok.bad{background:rgba(229,83,83,.14);border-color:rgba(229,83,83,.6);color:#f08a8a}
 .dtok.val{display:inline;padding:0;margin:0;border:0;background:none;color:inherit;font-size:inherit;line-height:inherit;vertical-align:baseline;white-space:normal}
@@ -3149,6 +3152,58 @@ document.addEventListener('keydown',e=>{
   const t=e.target; if(t.closest?.('input,select,textarea,[contenteditable="plaintext-only"],[data-rz]')||selUid) return;
   e.preventDefault(); flip(e.key==='ArrowRight'?1:-1);
 });
+/* hand the viewer a file: the page's downloads permission where it has one, else a plain download link */
+async function saveOut(filename, text){
+  let dl = null; try{ dl = window.claude?.use ? await window.claude.use('downloads') : null; }catch(_){}
+  if(dl){ try{ await dl.save({filename, data:text}); return true; }catch(err){ status(`${filename} wasn't saved (${err?.code||'declined'}).`); return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'application/json'})); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000); return true;
+}
+/* Dashboards and themes as files (Files tab). A dashboard file carries its sections, blocks and every connection
+   (they live on the blocks), plus the shared tokens its wording uses, so it works wherever it's imported.
+   It names its theme; a custom theme is its own file. */
+const fileSafe = n => String(n).replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim() || 'dashboard';
+function dashFile(d){
+  const used = new Set(); JSON.stringify(d.widgets||[]).replace(/\{([a-z0-9_.-]+)\}/gi, (_,n)=>{ used.add(n.toLowerCase()); return _; });
+  const toks = TOKS.filter(t=>used.has(t.name.toLowerCase())).map(t=>({name:t.name, key:t.key, from:t.from, what:t.what, ...(t.fmt?{fmt:t.fmt}:{}), ...(t.fb?{fb:t.fb}:{})}));
+  return {format:'atelier-dashboard', version:1, exportedAt:new Date().toISOString(), dashboard:clone(d), tokens:toks,
+    theme:{key:d.theme||'atelier', label:THEMES[d.theme]?.label||d.theme||'atelier', custom:!!THEMES[d.theme]?.custom}};
+}
+const themeFile = key => ({format:'atelier-theme', version:1, exportedAt:new Date().toISOString(), theme:{key, label:THEMES[key].label, v:clone(THEMES[key].v)}});
+async function downloadDash(name){ const d = saved[name]; if(!d) return; if(await saveOut(`${fileSafe(name)}.dashboard.json`, JSON.stringify(dashFile(d), null, 1))) status(`Downloaded “${name}”, with its connections${dashFile(d).tokens.length?` and ${dashFile(d).tokens.length} token${dashFile(d).tokens.length>1?'s':''}`:''}.`); }
+async function downloadAllDash(){ const ds = Object.values(saved); if(!ds.length){ status('No saved dashboards yet.'); return; }
+  if(await saveOut(`atelier-dashboards-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify({format:'atelier-dashboards', version:1, exportedAt:new Date().toISOString(), dashboards:ds.map(dashFile)}, null, 1)))
+    status(`Downloaded all ${ds.length} dashboards in one file. Importing it adds each one as its own dashboard.`); }
+async function downloadTheme(key){ if(!THEMES[key]) return; if(await saveOut(`${fileSafe(THEMES[key].label)}.theme.json`, JSON.stringify(themeFile(key), null, 1))) status(`Downloaded the theme “${THEMES[key].label}”.`); }
+async function importDashOne(f, log){
+  const d = f.dashboard; if(!d || !d.name || !Array.isArray(d.widgets)){ log.bad++; return; }
+  for(const t of (f.tokens||[])){ if(!t?.name) continue; if(!tokFind(t.name)){ await saveTok({...t}); log.toks++; } else if(JSON.stringify([tokFind(t.name).from, tokFind(t.name).what])!==JSON.stringify([t.from, t.what])) log.tokClash.push(t.name); }
+  const doc = {...clone(d), updatedAt:new Date().toISOString()}; delete doc.starred;
+  if(doc.project && !projOf(doc.project)) doc.project = curProject;
+  (saved[d.name] ? log.replaced : log.added).push(d.name);
+  saved[d.name] = doc; if(col) await col.doc(slug(d.name)).set(doc); else localSave();
+  if(f.theme?.custom && !THEMES[f.theme.key]) log.noTheme.add(f.theme.label);
+}
+async function importFiles(){
+  const files = await pickFiles('.json,application/json'); if(!files.length) return;
+  const log = {added:[], replaced:[], themes:[], toks:0, bad:0, tokClash:[], noTheme:new Set()};
+  for(const file of files){ let j; try{ j = JSON.parse(await file.text()); }catch(_){ log.bad++; continue; }
+    if(j?.format==='atelier-dashboard') await importDashOne(j, log);
+    else if(j?.format==='atelier-dashboards') for(const f of (j.dashboards||[])) await importDashOne(f, log);
+    else if(j?.format==='atelier-theme' && j.theme?.key && j.theme.v){ const key = j.theme.key.startsWith('c-') ? j.theme.key : 'c-' + slug(j.theme.label||j.theme.key);
+      if(BUILTIN_THEMES.includes(key)){ log.bad++; continue; } await saveCustomTheme({key, label:j.theme.label||key, v:j.theme.v}); log.themes.push(j.theme.label||key); }
+    else log.bad++; }
+  log.themes.forEach(l=>log.noTheme.delete(l));
+  renderPicker(); renderFiles(); setCustomThemes(customList());
+  const bits = [];
+  if(log.added.length) bits.push(`added ${log.added.map(n=>`“${n}”`).join(', ')}`);
+  if(log.replaced.length) bits.push(`replaced ${log.replaced.map(n=>`“${n}”`).join(', ')}`);
+  if(log.themes.length) bits.push(`theme${log.themes.length>1?'s':''} ${log.themes.map(n=>`“${n}”`).join(', ')}`);
+  if(log.toks) bits.push(`${log.toks} new token${log.toks>1?'s':''}`);
+  status((bits.length ? 'Imported: ' + bits.join('; ') + '.' : 'Nothing imported.')
+    + (log.tokClash.length ? ` Kept your own token${log.tokClash.length>1?'s':''} ${log.tokClash.map(n=>`{${n}}`).join(', ')} (the file's read something else).` : '')
+    + (log.noTheme.size ? ` Import the theme file too: ${[...log.noTheme].map(n=>`“${n}”`).join(', ')}.` : '')
+    + (log.bad ? ` ${log.bad} file${log.bad>1?'s were':' was'} not a dashboard or theme file.` : ''));
+}
 /* Backup: everything saved, in one JSON file the Atelier Bridge desktop app imports (Settings › Backup).
    Pictures, ornaments and fonts travel inside it, so the app has them offline. */
 const BACKUP_COLS = ['layouts','themes','projects','mdfiles','pictures','ornaments','fonts','tokens','skills'];
@@ -3164,10 +3219,7 @@ async function backupAll(){
     for(const d of docs){ const v = d.data; if(!v || !v.assetId || !['pictures','ornaments','fonts'].includes(n)) continue;
       try{ const r = await fetch(blobUrl(v.assetId)); if(!r.ok) throw 0; const u = await asData(await r.blob()); if(u){ d.data = {...v, dataUrl:u}; delete d.data.url; pics++; } else missed++; }catch(_){ missed++; } }
     out.collections[n] = docs; }
-  const filename = `atelier-backup-${new Date().toISOString().slice(0,10)}.json`, text = JSON.stringify(out);
-  let dl = null; try{ dl = window.claude?.use ? await window.claude.use('downloads') : null; }catch(_){}
-  if(dl){ try{ await dl.save({filename, data:text}); }catch(err){ status(`The backup wasn't saved (${err?.code||'declined'}).`); return; } }
-  else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type:'application/json'})); a.download = filename; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+  if(!await saveOut(`atelier-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(out))) return;
   const n = Object.values(out.collections).reduce((s,x)=>s+x.length, 0);
   status(`Backup ready: ${n} items, ${pics} pictures and fonts${missed?` (${missed} couldn't be fetched)`:''}. Import it in Atelier Bridge › Settings › Backup.`);
 }
@@ -6212,7 +6264,7 @@ function fmSetRow(text, from, to, value){
 }
 const MD_SAMPLE = `---\ntype: TRC\nstatus: Active\nidTag: ADM\nprogress: 40\npmLink: "[[Atelier]]"\npoaLink: "[[POA Atelier]]"\ntags:\n  - atelier\n  - plugin\n---\n# Tracker\n\nA #test note to check properties.\n`;
 let filesView = (()=>{ try{ return localStorage.getItem('atelier-filesview') || 'notes'; }catch(_){ return 'notes'; } })(), fontSample = '';
-const FICON = {orns:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6L19 9l-3.6 3.3L16.5 17 12 14.6 7.5 17l1.1-4.7L5 9l4.8-1.4Z"/><path d="M3 21h18"/></svg>', notes:ic('file'), fonts:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1h7v1M17.5 11v8M16 19h3"/></svg>', pics:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>'};
+const FICON = {dash:ic('folder'), themes:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16c1.5 0 2-1 2-2s-1-1.5-1-2.5S14 14 15 14h2a3 3 0 0 0 3-3c0-3.9-3.6-7-8-7Z"/></svg>', orns:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.6L19 9l-3.6 3.3L16.5 17 12 14.6 7.5 17l1.1-4.7L5 9l4.8-1.4Z"/><path d="M3 21h18"/></svg>', notes:ic('file'), fonts:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5h11v2M9.5 5v14M7.5 19h4M14 12v-1h7v1M17.5 11v8M16 19h3"/></svg>', pics:'<svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>'};
 function setFilesView(v){ filesView = v; try{ localStorage.setItem('atelier-filesview', v); }catch(_){} renderFiles(); }
 function mdItemHTML(m){ return `<button class="mdi${m.key===mdSel&&filesView==='notes'?' on':''}" type="button" data-md="${m.key}" draggable="true">${esc(m.name)}<small>${(n=>n?n+' propert'+(n>1?'ies':'y'):'no properties')(parseMd(m.text).props.length)}</small></button>`; }
 function mdListHTML(here){
@@ -6271,10 +6323,25 @@ function renderFiles(){
   const head = (v, label, n) => `<button class="fs-h${filesView===v?' on':''}" type="button" data-fview="${v}" aria-current="${filesView===v}"><span class="fi">${FICON[v]}</span><span class="nm">${label}</span><span class="pc">${n}</span></button>`;
   $('fSide').innerHTML = `<div class="fs-g">${head('notes', 'Test notes', here.length)}<div class="mdlist" id="mdList">${mdListHTML(here)}
     <div class="mdbtns"><button class="btn small" id="mdNew" type="button">＋ New note</button><button class="btn small" id="mdUp" type="button">Upload .md</button><button class="btn small" id="mdfNew" type="button">＋ Folder</button></div></div></div>
+    <div class="fs-g">${head('dash', 'Dashboards', Object.keys(saved).length)}</div><div class="fs-g">${head('themes', 'Themes', customList().length)}</div>
     <div class="fs-g">${head('fonts', 'Fonts', fontFamilies().length)}</div><div class="fs-g">${head('pics', 'Pictures', PICS.length)}</div><div class="fs-g">${head('orns', 'Ornaments', ORNS.length)}</div>
     <p class="hintx fs-note">The same files in every project. Each test note is also a source in Connections.</p>`;
   const M = $('fMain');
-  if(filesView==='fonts'){
+  if(filesView==='dash'){
+    const ds = Object.values(saved).sort((a,b)=>String(a.name).localeCompare(String(b.name))), byP = {};
+    ds.forEach(d=>{ const k = layoutProject(d); (byP[k] = byP[k] || []).push(d); });
+    M.innerHTML = `<div class="fm-top"><h3>Dashboards</h3><button class="btn small" id="dashAll" type="button" title="Every dashboard in one file. Importing it brings each one back as its own dashboard.">⤓ Download all</button><button class="btn small gold" id="dashImp" type="button" title="Dashboard or theme files (.json). A dashboard with the same name is replaced.">＋ Import files</button></div>
+      <p class="hintx">Each dashboard is a file you can download and import: its sections, blocks and connections, and the tokens its wording uses. It names its theme; custom themes are files of their own, under Themes.</p>
+      <div class="fdash">${Object.entries(byP).map(([k, list])=>`<h4>${esc(projOf(k)?.name || k)}<small>${list.length}</small></h4>${list.map(d=>{ const nb = (d.widgets||[]).reduce((a,w)=>a+(w.blocks||[]).filter(b=>b.source?.from).length, 0);
+        return `<div class="fdr"><span class="nm">${esc(d.name)}${d.name===openName?' <small class="hintx">open</small>':''}</span><small class="hintx">${(d.widgets||[]).length} section${(d.widgets||[]).length===1?'':'s'} · ${nb} connected · ${esc(THEMES[d.theme]?.label || d.theme || 'Atelier')}</small>
+          <span class="end"><button class="btn small" type="button" data-dopen="${esc(d.name)}">Open</button><button class="btn small" type="button" data-ddl="${esc(d.name)}" title="Download this dashboard as a file">⤓ Download</button></span></div>`; }).join('')}`).join('') || '<p class="hintx">No saved dashboards yet.</p>'}</div>`;
+  } else if(filesView==='themes'){
+    const cl = customList();
+    M.innerHTML = `<div class="fm-top"><h3>Themes</h3><button class="btn small gold" id="dashImp" type="button" title="Theme or dashboard files (.json)">＋ Import files</button></div>
+      <p class="hintx">Your own themes, each a file you can download and import. Built-in themes come with every copy of the creator. Make or change themes in the theme workshop.</p>
+      <div class="fdash">${cl.map(t=>`<div class="fdr"><span class="sw">${['--canvas','--hull','--gold','--violet','--text'].map(k=>`<i style="background:${esc(t.v[k]||'transparent')}"></i>`).join('')}</span><span class="nm">${esc(t.label)}</span><small class="hintx">used by ${Object.values(saved).filter(d=>d.theme===t.key).length} dashboard${Object.values(saved).filter(d=>d.theme===t.key).length===1?'':'s'}</small>
+        <span class="end"><button class="btn small" type="button" data-tdl="${esc(t.key)}">⤓ Download</button></span></div>`).join('') || '<p class="hintx">No custom themes yet.</p>'}</div>`;
+  } else if(filesView==='fonts'){
     M.innerHTML = `<div class="fm-top"><h3>Fonts</h3><input class="input" id="fontSample" placeholder="Type to try your own words…" value="${esc(fontSample)}" aria-label="Sample text"><button class="btn small" id="filesFontDir" type="button" title="Pick a folder: every font in it (and its sub-folders) is listed so you can choose">＋ From a folder</button><button class="btn small gold" id="filesFontUp" type="button">＋ Upload fonts</button></div>
       <p class="hintx">.otf, .ttf, .woff and .woff2. Use them in Theme, or in any block's Font menu.</p>
       <div class="ffonts" id="filesFonts">${fontFamilies().map(g=>{ const mf = fontMain(g), many = g.fonts.length>1; return `<div class="fr"><div class="fr-h"><span class="nm">${esc(g.family)}</span>${g.formats.length?`<span class="fr-fmt" title="Formats found when it was uploaded">${g.formats.map(x=>x.toUpperCase()).join(' · ')}</span>`:''}<button class="x" type="button" ${many?`data-fffdel="${esc(g.family)}" title="Remove the whole family (click twice)"`:`data-ffdel="${mf.key}" title="Remove"`}>✕</button></div><div class="fr-big" style="font-family:${esc(fontStack(mf))}">Aa Bb Cc</div><div class="fsam" style="font-family:${esc(fontStack(mf))}">${esc(fontSample||'The quick brown fox jumps over the lazy dog. 0123456789')}</div><div class="fr-lim"><label>Can draw <select class="select mini" data-ffchars="${esc(g.family)}" title="Characters it can't draw are shown in the next font instead">${FONT_CHARS.map(([v,l])=>`<option value="${v}" ${v===fontChars(mf)?'selected':''}>${l}</option>`).join('')}</select></label>${fontChars(mf)!=='all'?`<label title="Draws what this font can't, wherever it's used (a theme can pick its own)">Backup <select class="select mini" data-ffback="${esc(g.family)}">${backupChoices().map(([v,l])=>`<option value="${esc(v)}" ${v===(mf.backup||'')?'selected':''}>${esc(v?l:'System default')}</option>`).join('')}</select></label>`:''}<label>Use for <select class="select mini" data-ffrole="${esc(g.family)}">${[['any','Anything'],['title','Titles only']].map(([v,l])=>`<option value="${v}" ${v===fontRole(mf)?'selected':''}>${l}</option>`).join('')}</select></label></div>${many?`<div class="fr-sty">${g.fonts.map(f=>`<div><span class="sl">${esc(fontSty(f))}</span><span class="fsam" style="font-family:${esc(fontStack(f))}">${esc(fontSample||'The quick brown fox')}</span><button class="x" type="button" data-ffdel="${f.key}" title="Remove this style">✕</button></div>`).join('')}</div>`:''}</div>`; }).join('') || '<p class="hintx">No fonts yet. Upload some to see them here.</p>'}</div>`;
@@ -6319,6 +6386,11 @@ function renderFiles(){
 $('filesPane').addEventListener('click', async e=>{
   const t = e.target, mi = t.closest('[data-md]'), fv = t.closest('[data-fview]');
   if(fv){ setFilesView(fv.dataset.fview); return; }
+  if(t.id==='dashAll'){ await downloadAllDash(); return; }
+  if(t.id==='dashImp'){ await importFiles(); return; }
+  const dd = t.closest('[data-ddl]'); if(dd){ await downloadDash(dd.dataset.ddl); return; }
+  const dop = t.closest('[data-dopen]'); if(dop){ if(openSaved(dop.dataset.dopen)){ setTab('creator'); status(`Opened “${dop.dataset.dopen}”.`); } return; }
+  const tdl = t.closest('[data-tdl]'); if(tdl){ await downloadTheme(tdl.dataset.tdl); return; }
   if(mi){ mdSel = mi.dataset.md; setFilesView('notes'); return; }
   if(t.id==='mdNew'){ const key = 'md' + Date.now().toString(36); const inF = MDS.find(x=>x.key===mdSel)?.folder; await saveMd({key, project:'*', name:'Test note', text:MD_SAMPLE, ...(inF?{folder:inF}:{})}); mdSel = key; setFilesView('notes'); return; }
   if(t.id==='mdUp'){ const files = await pickFiles('.md,text/markdown,text/plain'); let n = 0;
