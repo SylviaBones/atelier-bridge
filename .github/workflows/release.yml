@@ -1,0 +1,22 @@
+# Makes a new version of the app: builds the Windows installer and publishes it as a GitHub release.
+# The installed app sees the new release and updates itself.
+# How: bump "version" in package.json (merged into main), then Actions › Release › Run workflow.
+name: Release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

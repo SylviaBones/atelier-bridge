@@ -1,9 +1,9 @@
 {
   "name": "atelier-bridge",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Hub between the phone capture app, the Atelier Dashboard plugin, and the Obsidian vault.",
+  "description": "Atelier Bridge: the desktop hub of Atelier. Main menu, Dashboard Creator, and the link between the phone app, the Obsidian plugin and the vault.",
   "main": "dist/main.cjs",
   "scripts": {
     "start": "tsx src/cli.ts",
@@ -13,7 +13,8 @@
     "check": "tsc --noEmit",
     "build:app": "esbuild electron/main.ts --bundle --platform=node --format=cjs --external:electron --external:bufferutil --external:utf-8-validate --outfile=dist/main.cjs && esbuild electron/preload.ts --bundle --platform=node --format=cjs --external:electron --outfile=dist/preload.cjs",
     "app": "npm run build:app && electron .",
-    "dist": "npm run build:app && electron-builder --win"
+    "dist": "npm run build:app && electron-builder --win --publish never",
+    "release": "npm run build:app && electron-builder --win --publish always"
   },
   "build": {
     "appId": "local.atelier.bridge",
@@ -21,13 +22,35 @@
     "files": [
       "dist/**",
       "ui/**",
+      "build/icon.png",
       "package.json"
     ],
+    "directories": {
+      "output": "release"
+    },
     "win": {
-      "target": "nsis"
-    }
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Atelier Bridge"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SylviaBones",
+        "repo": "atelier-bridge",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "ws": "^8.18.0"
   },
   "devDependencies": {
@@ -38,5 +61,9 @@
     "esbuild": "^0.21.0",
     "tsx": "^4.19.0",
     "typescript": "^5.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SylviaBones/atelier-bridge.git"
   }
 }

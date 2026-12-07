@@ -2,6 +2,7 @@
 // Config and data live in the per-user app folder (%APPDATA%/Atelier Bridge on Windows),
 // so the installed program never writes next to its own files.
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { initUpdates } from "./updates";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -51,9 +52,12 @@ async function boot(): Promise<void> {
   }
 
   win = new BrowserWindow({
-    width: 1000,
-    height: 820,
+    width: 1400,
+    height: 900,
+    minWidth: 900,
+    minHeight: 600,
     title: "Atelier Bridge",
+    icon: path.join(app.getAppPath(), "build", "icon.png"),
     backgroundColor: "#0c0620",
     autoHideMenuBar: true,
     webPreferences: {
@@ -64,8 +68,9 @@ async function boot(): Promise<void> {
     },
   });
   // The page's "Browse..." button asks for a folder. Only our own window may ask.
+  const ours = (event: Electron.IpcMainInvokeEvent) => !!event.senderFrame?.url.startsWith(`http://localhost:${bridge!.cfg.port}`);
   ipcMain.handle("pick-folder", async (event) => {
-    if (!event.senderFrame?.url.startsWith(`http://localhost:${bridge!.cfg.port}`)) return null;
+    if (!ours(event)) return null;
     const r = await dialog.showOpenDialog(win!, { title: "Choose your Obsidian vault folder", properties: ["openDirectory"] });
     return r.canceled ? null : r.filePaths[0];
   });
@@ -77,7 +82,15 @@ async function boot(): Promise<void> {
   win.webContents.on("will-navigate", (e, url) => {
     if (!url.startsWith(`http://localhost:${bridge!.cfg.port}`)) e.preventDefault();
   });
+  // Updates from GitHub: checked once at start unless "Offline only" is on (see electron/updates.ts).
+  const updates = initUpdates(win, configFile);
+  ipcMain.handle("app-info", (event) =>
+    ours(event) ? { version: app.getVersion(), dataDir: userDir, offline: updates.offline(), updateText: updates.text() } : null,
+  );
+  ipcMain.handle("set-offline", (event, on: unknown) => (ours(event) ? updates.setOffline(!!on) : null));
+  ipcMain.handle("check-updates", (event) => (ours(event) ? updates.check(true) : null));
   await win.loadURL(`http://localhost:${bridge.cfg.port}`);
+  updates.startup();
   win.on("closed", () => (win = null));
 }
 

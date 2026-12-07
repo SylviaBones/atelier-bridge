@@ -4,141 +4,220 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Atelier Bridge</title>
+<link rel="icon" href="/icon.svg">
 <style>
   :root {
-    --bg: #0c0620; --panel: #1a0f38; --line: rgba(230,184,92,.35); --gold: #e6b85c;
-    --text: #f3ecff; --muted: #a99bcb; --ok: #52d68a; --warn: #f0c060; --err: #ff7a8a; --accent: #b57cff;
+    --bg: #0c0620; --panel: #150c2e; --panel2: #1a0f38; --line: rgba(230,184,92,.28); --gold: #e6b85c;
+    --text: #f3ecff; --muted: #a99bcb; --ok: #52d68a; --warn: #f0c060; --err: #ff7a8a; --violet: #b57cff;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
-  h1 { margin: 0 0 4px; font: 600 1.4rem Georgia, serif; letter-spacing: .2em; color: var(--gold); }
-  .sub { color: var(--muted); margin-bottom: 20px; font-size: .85rem; }
-  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 14px; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
-  .card h2 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
-  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #555; }
-  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; display: grid; grid-template-columns: 250px 1fr; grid-template-rows: auto 1fr; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font: 600 1.15rem Georgia, serif; letter-spacing: .22em; color: var(--gold); }
+  header .sub { color: var(--muted); font-size: .8rem; }
+  header .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  button, .btn { font: inherit; font-size: .85rem; padding: 6px 16px; border-radius: 999px; border: 1px solid var(--gold); background: rgba(181,124,255,.18); color: var(--text); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  button:hover, .btn:hover { background: rgba(181,124,255,.4); }
+  button.ghost { border-color: var(--line); background: none; color: var(--muted); }
+  button.mini { padding: 1px 8px; font-size: .75rem; }
+  nav { overflow: auto; border-right: 1px solid var(--line); padding: 10px 10px 40px; }
+  nav h2 { margin: 14px 6px 4px; font-size: .7rem; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+  nav a { display: block; padding: 5px 10px; border-radius: 8px; color: var(--text); text-decoration: none; font-size: .9rem; }
+  nav a:hover { background: rgba(181,124,255,.15); }
+  nav a.on { background: rgba(181,124,255,.3); }
+  nav a .made { float: right; width: 6px; height: 6px; margin-top: 8px; border-radius: 50%; background: var(--gold); }
+  nav .ed { display: flex; gap: 4px; align-items: center; margin: 3px 0; }
+  nav .ed input { flex: 1; min-width: 0; font: inherit; font-size: .85rem; padding: 3px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text); }
+  nav .ed input.g { color: var(--gold); text-transform: uppercase; letter-spacing: .12em; font-size: .75rem; }
+  nav .edbar { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 6px; }
+  main { position: relative; overflow: auto; }
+  .pagehead { position: absolute; top: 12px; right: 16px; z-index: 5; display: flex; gap: 8px; }
+  .empty { height: 100%; display: grid; place-content: center; text-align: center; color: var(--muted); padding: 40px; }
+  .empty h2 { margin: 0 0 6px; color: var(--text); font: 600 1.6rem Georgia, serif; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; }
+  .panel { max-width: 760px; margin: 28px auto; padding: 0 20px; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+  .card h3 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
   .muted { color: var(--muted); font-size: .85rem; }
   code { background: rgba(0,0,0,.35); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
-  .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-  button { font: inherit; padding: 10px 28px; border-radius: 999px; border: 1px solid var(--gold); background: rgba(181,124,255,.25); color: var(--text); cursor: pointer; }
-  button:hover:not(:disabled) { background: rgba(181,124,255,.5); }
-  button:disabled { opacity: .35; cursor: not-allowed; }
-  button.small { padding: 3px 14px; font-size: .8rem; letter-spacing: normal; text-transform: none; }
-  input[type=text] { width: 100%; font: inherit; font-size: .85rem; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text); }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
-  #log { height: 340px; overflow: auto; background: rgba(0,0,0,.4); border-radius: 8px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
-  .l-info { color: var(--text); } .l-warn { color: var(--warn); } .l-error { color: var(--err); }
-  .t { color: var(--muted); margin-right: 8px; }
-  #banner { display: none; margin-bottom: 14px; padding: 8px 14px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
+  #toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--panel2); border: 1px solid var(--gold); border-radius: 999px; padding: 6px 18px; font-size: .85rem; display: none; z-index: 20; }
 </style>
 </head>
 <body>
-  <h1>ATELIER BRIDGE</h1>
-  <div class="sub">phone &middot; plugin &middot; vault</div>
-  <div id="banner">Disconnected from the bridge. Is it still running? Retrying&hellip;</div>
-
-  <div class="grid">
-    <div class="card"><h2>Phone</h2><span class="dot" id="phoneDot"></span><span id="phoneText">Not connected</span></div>
-    <div class="card"><h2>Obsidian plugin</h2><span class="dot" id="pluginDot"></span><span id="pluginText">Not connected</span><div class="muted" id="projText"></div></div>
-    <div class="card">
-      <h2 style="display:flex;justify-content:space-between;align-items:center">Vault <button id="vaultEdit" class="small">Edit</button></h2>
-      <code id="vault"></code>
-      <div id="vaultForm" style="display:none;margin-top:10px">
-        <input id="vaultInput" type="text" spellcheck="false" placeholder="C:\Users\you\Documents\MyVault">
-        <div class="row" style="margin-top:8px">
-          <button id="vaultBrowse" class="small" style="display:none">Browse&hellip;</button>
-          <button id="vaultSave" class="small">Save</button>
-          <button id="vaultCancel" class="small">Cancel</button>
-        </div>
-      </div>
-      <div id="vaultMsg" class="muted" style="margin-top:6px"></div>
-    </div>
-    <div class="card"><h2>Pair the phone</h2>
-      <div class="muted">Address</div><div id="addrs"></div>
-      <div class="muted" style="margin-top:6px">Token</div><code id="token"></code>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:14px">
-    <div class="row">
-      <button id="syncBtn" disabled>Sync</button>
-      <label><input type="checkbox" id="preview"> Preview only (don't write to the vault)</label>
-      <span class="muted" id="syncText"></span>
-    </div>
-  </div>
-
-  <div class="card"><h2>Log</h2><div id="log"></div></div>
+<header>
+  <h1>ATELIER BRIDGE</h1><span class="sub">phone · plugin · vault</span>
+  <span class="grow"></span>
+  <span class="pill" title="The phone app (Atelier Capture)"><span class="dot" id="phoneDot"></span>Phone</span>
+  <span class="pill" title="The Atelier plugin in Obsidian"><span class="dot" id="pluginDot"></span>Plugin</span>
+  <span class="pill" id="updPill" hidden></span>
+  <span id="pageAct"></span>
+  <button class="ghost" id="editMenu" title="Rename, add, remove or reorder the menu">Edit menu</button>
+</header>
+<nav id="nav" aria-label="Main menu"></nav>
+<main id="main"></main>
+<div id="toast"></div>
 
 <script>
-  const $ = (id) => document.getElementById(id);
-  let ws, last = null;
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "page";
+const toast = (t) => { const el = $("toast"); el.textContent = t; el.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = "none"), 3200); };
+const api = {
+  list: async (c) => (await fetch("/api/store/" + c, { cache: "no-store" })).json(),
+  get: async (c, id) => (await (await fetch(`/api/store/${c}/${encodeURIComponent(id)}`, { cache: "no-store" })).json()).data,
+  put: (c, id, data) => fetch(`/api/store/${c}/${encodeURIComponent(id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(data) }),
+};
 
-  function render(s) {
-    last = s;
-    $("phoneDot").className = "dot" + (s.phone ? " on" : "");
-    $("phoneText").textContent = s.phone ? "Connected: " + s.phoneName : "Not connected";
-    $("pluginDot").className = "dot" + (s.plugin ? " on" : "");
-    $("pluginText").textContent = s.plugin ? "Connected" : "Not connected";
-    $("projText").textContent = s.projectCount + " projects known";
-    $("vault").textContent = s.vaultPath;
-    $("token").textContent = s.token;
-    $("addrs").replaceChildren(...(s.addresses.length ? s.addresses : ["(none found)"]).map((a) => {
-      const c = document.createElement("code"); c.textContent = a; c.style.display = "inline-block"; c.style.marginBottom = "4px"; return c;
-    }));
-    $("preview").checked = s.preview;
-    $("syncBtn").disabled = !s.phone || s.syncing;
-    $("syncBtn").textContent = s.syncing ? "Syncing…" : "Sync";
-    $("syncText").textContent = !s.phone ? "Connect the phone to enable Sync." : "";
+/* The menu, from the Concept Layout. It is saved in the app (store "app", doc "menu") once you edit it.
+   An item can open something built in: creator, sync or settings. Every other item is a page. */
+const DEFAULT_MENU = [
+  { name: "Apps", items: [{ title: "Dashboard Creator", open: "creator" }, { title: "Atelier Bridge", open: "sync" }] },
+  { name: "Places", items: ["Rooms", "Spaces", "Stations", "Scenes"] },
+  { name: "Nodes", items: ["Console", "Director", "Monitors / TVs", "Mounted tablets", "Buttons", "Lights", "Speakers", "Weather Station", "Guardians", "Nodem (NAS)"] },
+  { name: "Messages", items: ["Live feed", "Event log", "Sensor logs"] },
+  { name: "Vault", items: [{ title: "Sync & Inbox", open: "sync" }, "Projects", "Actions", "Views"] },
+  { name: "Library", items: ["Media (Jellyfin)", "Kiwix", "Pictures & fonts", "Almanac"] },
+  { name: "Helpers", items: ["AI assistant", "Na'li"] },
+  { name: "Game", items: ["XP & stardust", "Skill trees", "Pathways & shop", "Boss Battles", "Astrarium"] },
+  { name: "System", items: ["Sleep / Shut down", "Pairing & access", "Health", "Downloads", { title: "Settings", open: "settings" }] },
+];
+const norm = (m) => m.map((g) => ({ name: g.name, items: g.items.map((it) => (typeof it === "string" ? { title: it } : { ...it })).map((it) => ({ ...it, id: it.id || slug(g.name + " " + it.title) })) }));
+let MENU = norm(DEFAULT_MENU), PAGES = {}, LAYOUTS = {}, editing = false, cur = null, status = null;
+
+async function loadAll() {
+  try { const m = await api.get("app", "menu"); if (m && Array.isArray(m.groups)) MENU = norm(m.groups); } catch (_) {}
+  try { PAGES = Object.fromEntries((await api.list("pages")).map((d) => [d.id, d.data])); } catch (_) {}
+  try { LAYOUTS = Object.fromEntries((await api.list("layouts")).map((d) => [d.data?.name, d.data])); } catch (_) {}
+}
+const allItems = () => MENU.flatMap((g) => g.items);
+const pageMade = (it) => { const p = PAGES[it.id]; const L = p && LAYOUTS[p.layout]; return !!(L && L.widgets && L.widgets.length); };
+
+function renderNav() {
+  const n = $("nav");
+  if (!editing) {
+    n.innerHTML = MENU.map((g) => `<h2>${esc(g.name)}</h2>` + g.items.map((it) =>
+      `<a href="#page=${encodeURIComponent(it.id)}" class="${cur === it.id ? "on" : ""}" data-id="${esc(it.id)}">${esc(it.title)}${pageMade(it) ? '<span class="made" title="This page has been made"></span>' : ""}</a>`).join("")).join("");
+    return;
   }
+  n.innerHTML = MENU.map((g, gi) => `<div class="ed"><input class="g" data-g="${gi}" value="${esc(g.name)}" aria-label="Group name">
+      <button class="mini ghost" data-mv="${gi}|-1" title="Move group up">↑</button><button class="mini ghost" data-mv="${gi}|1" title="Move group down">↓</button><button class="mini ghost" data-rmg="${gi}" title="Remove group">✕</button></div>` +
+    g.items.map((it, ii) => `<div class="ed"><input data-i="${gi}|${ii}" value="${esc(it.title)}" aria-label="Item name">
+      <button class="mini ghost" data-mvi="${gi}|${ii}|-1" title="Move up">↑</button><button class="mini ghost" data-mvi="${gi}|${ii}|1" title="Move down">↓</button><button class="mini ghost" data-rmi="${gi}|${ii}" title="Remove">✕</button></div>`).join("") +
+    `<div class="ed"><button class="mini" data-addi="${gi}">+ Item</button></div>`).join("") +
+    `<div class="edbar"><button data-addg>+ Group</button><button data-done>Done</button><button class="ghost" data-reset title="Go back to the menu from the Concept Layout">Reset</button></div>
+     <p class="muted" style="margin:6px">A renamed item keeps its page. Removing an item keeps its page too, in case you add it back.</p>`;
+}
+async function saveMenu() { await api.put("app", "menu", { groups: MENU, updatedAt: Date.now() }); }
+$("nav").addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.dataset.g != null) MENU[+t.dataset.g].name = t.value;
+  if (t.dataset.i != null) { const [g, i] = t.dataset.i.split("|").map(Number); MENU[g].items[i].title = t.value; }
+  clearTimeout(saveMenu.t); saveMenu.t = setTimeout(saveMenu, 500);
+});
+$("nav").addEventListener("click", async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const d = b.dataset, mv = (arr, i, s) => { const j = i + s; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+  if (d.mv) { const [g, s] = d.mv.split("|").map(Number); mv(MENU, g, s); }
+  if (d.mvi) { const [g, i, s] = d.mvi.split("|").map(Number); mv(MENU[g].items, i, s); }
+  if (d.rmg) { if (!confirmOnce(b)) return; MENU.splice(+d.rmg, 1); }
+  if (d.rmi) { const [g, i] = d.rmi.split("|").map(Number); MENU[g].items.splice(i, 1); }
+  if (d.addi != null) { const g = MENU[+d.addi]; let t = "New page", k = 2; while (allItems().some((x) => x.id === slug(g.name + " " + t))) t = "New page " + k++; g.items.push({ title: t, id: slug(g.name + " " + t) }); }
+  if (d.addg != null) MENU.push({ name: "New group", items: [] });
+  if (d.reset != null) { if (!confirmOnce(b)) return; MENU = norm(DEFAULT_MENU); }
+  if (d.done != null) { editing = false; $("editMenu").textContent = "Edit menu"; }
+  await saveMenu(); renderNav();
+});
+function confirmOnce(b) { if (b.dataset.armed) return true; b.dataset.armed = "1"; const t = b.textContent; b.textContent = "Sure?"; setTimeout(() => { delete b.dataset.armed; b.textContent = t; }, 2500); return false; }
+$("editMenu").onclick = () => { editing = !editing; $("editMenu").textContent = editing ? "Done" : "Edit menu"; renderNav(); };
 
-  function addLog(line) {
-    const box = $("log");
-    const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
-    const d = document.createElement("div");
-    d.className = "l-" + line.level;
-    const t = document.createElement("span"); t.className = "t"; t.textContent = line.time;
-    d.append(t, document.createTextNode(line.text));
-    box.append(d);
-    if (stick) box.scrollTop = box.scrollHeight;
+/* ---- pages */
+function show(id) {
+  const it = allItems().find((x) => x.id === id) || allItems().find((x) => slug(x.title) === id);
+  cur = it ? it.id : null; renderNav();
+  const m = $("main"); $("pageAct").innerHTML = "";
+  if (!it) { m.innerHTML = `<div class="empty"><h2>Welcome back</h2><p>Pick a page on the left.</p></div>`; return; }
+  if (it.open === "creator") { location.href = "/creator/"; return; }
+  if (it.open === "sync") { location.href = "/sync"; return; }
+  if (it.open === "settings") return showSettings();
+  const q = `page=${encodeURIComponent(it.id)}&name=${encodeURIComponent(it.title)}`;
+  if (pageMade(it)) {
+    $("pageAct").innerHTML = `<a class="btn" href="/creator/?${q}" title="Open this page in the Dashboard Creator">✎ Edit page</a>`;
+    m.innerHTML = `<iframe src="/creator/?${q}&view=1" title="${esc(it.title)}"></iframe>`;
+  } else {
+    m.innerHTML = `<div class="pagehead"><a class="btn" href="/creator/?${q}" title="Design this page in the Dashboard Creator">✦ Create page</a></div>
+      <div class="empty"><h2>${esc(it.title)}</h2><p>This page hasn't been made yet.<br>Create it in the Dashboard Creator; once it's saved, it shows here.</p></div>`;
   }
+}
+addEventListener("hashchange", () => show(decodeURIComponent((location.hash.match(/page=([^&]+)/) || [])[1] || "")));
 
-  function connect() {
-    ws = new WebSocket("ws://" + location.host);
-    ws.onopen = () => { $("banner").style.display = "none"; ws.send(JSON.stringify({ t: "hello", role: "ui" })); };
-    ws.onmessage = (ev) => {
-      const m = JSON.parse(ev.data);
-      if (m.t === "status") render(m.status);
-      else if (m.t === "log") addLog(m.line);
-      else if (m.t === "vault_result") {
-        $("vaultMsg").textContent = m.message;
-        $("vaultMsg").style.color = m.ok ? "" : "var(--err)";
-        if (m.ok) $("vaultForm").style.display = "none";
-      }
+/* ---- Settings (built in) */
+async function showSettings() {
+  const host = window.bridgeHost, info = host?.appInfo ? await host.appInfo() : null;
+  $("main").innerHTML = `<div class="panel">
+    <div class="card"><h3>Vault</h3><div><code id="vaultPath">${esc(status?.vaultPath || "…")}</code></div>
+      <div class="row">${host ? '<button id="vaultPick">Choose another vault…</button>' : '<span class="muted">Change it on the Atelier Bridge page.</span>'}<span class="muted" id="vaultMsg"></span></div></div>
+    <div class="card"><h3>Updates</h3>
+      ${info ? `<div>Version <b>${esc(info.version)}</b></div>
+      <div class="row"><label><input type="checkbox" id="offline" ${info.offline ? "checked" : ""}> Offline only: never check the internet for updates</label></div>
+      <div class="row"><button id="checkUpd" ${info.offline ? "disabled" : ""}>Check for updates</button><span class="muted" id="updMsg">${esc(info.updateText || "")}</span></div>`
+      : '<div class="muted">Updates are handled by the desktop app. You are running the bridge from the command line.</div>'}</div>
+    <div class="card"><h3>Backup</h3>
+      <div class="muted">Everything the app keeps (menu, pages, layouts, tokens, themes, working copies of files, pictures) in one file.
+      A backup downloaded from the online Dashboard Creator can be imported here too.</div>
+      <div class="row"><a class="btn" href="/api/export" download="atelier-bridge-backup.json">Download a backup</a><button id="importBtn">Import a backup…</button><span class="muted" id="impMsg"></span></div></div>
+    <div class="card"><h3>Where things are kept</h3><div class="muted">${info ? `App data: <code>${esc(info.dataDir)}</code>` : "In the bridge's data folder."}</div></div>
+  </div>`;
+  if (host) $("vaultPick").onclick = async () => { const p = await host.pickFolder(); if (p) ws?.send(JSON.stringify({ t: "set_vault", path: p })); };
+  if (info) {
+    $("offline").onchange = async (e) => { await host.setOffline(e.target.checked); $("checkUpd").disabled = e.target.checked; toast(e.target.checked ? "Offline only: the app won't look for updates." : "The app will look for updates when it starts."); };
+    $("checkUpd").onclick = async () => { $("updMsg").textContent = "Checking…"; $("updMsg").textContent = await host.checkUpdates(); };
+  }
+  $("importBtn").onclick = () => {
+    const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json";
+    i.onchange = async () => {
+      const f = i.files[0]; if (!f) return; $("impMsg").textContent = "Importing…";
+      const r = await fetch("/api/import", { method: "POST", headers: { "content-type": "application/json" }, body: await f.text() });
+      const j = await r.json().catch(() => ({}));
+      $("impMsg").textContent = r.ok ? `Imported ${j.count} items.` : `Couldn't import: ${j.error || r.status}`;
+      if (r.ok) { await loadAll(); renderNav(); }
     };
-    ws.onclose = () => { $("banner").style.display = "block"; $("syncBtn").disabled = true; setTimeout(connect, 2000); };
-  }
-
-  // Vault editing. In the desktop app, window.bridgeHost offers a native folder picker; in a plain browser you type the path.
-  $("vaultEdit").onclick = () => {
-    $("vaultInput").value = last ? last.vaultPath : "";
-    $("vaultMsg").textContent = "";
-    $("vaultMsg").style.color = "";
-    $("vaultForm").style.display = "block";
-    $("vaultBrowse").style.display = window.bridgeHost ? "inline-block" : "none";
-    $("vaultInput").focus();
+    i.click();
   };
-  $("vaultCancel").onclick = () => { $("vaultForm").style.display = "none"; $("vaultMsg").textContent = ""; };
-  $("vaultSave").onclick = () => ws.send(JSON.stringify({ t: "set_vault", path: $("vaultInput").value }));
-  $("vaultInput").onkeydown = (e) => { if (e.key === "Enter") $("vaultSave").click(); };
-  $("vaultBrowse").onclick = async () => {
-    const p = await window.bridgeHost.pickFolder();
-    if (p) $("vaultInput").value = p;
-  };
+}
 
-  $("syncBtn").onclick =() => ws.send(JSON.stringify({ t: "sync" }));
-  $("preview").onchange = (e) => ws.send(JSON.stringify({ t: "set_preview", value: e.target.checked }));
-  connect();
+/* ---- live status from the bridge (phone, plugin, vault) */
+let ws;
+function connect() {
+  ws = new WebSocket("ws://" + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ t: "hello", role: "ui" }));
+  ws.onmessage = (ev) => {
+    const m = JSON.parse(ev.data);
+    if (m.t === "status") {
+      status = m.status;
+      $("phoneDot").className = "dot" + (status.phone ? " on" : "");
+      $("pluginDot").className = "dot" + (status.plugin ? " on" : "");
+      if ($("vaultPath")) $("vaultPath").textContent = status.vaultPath;
+    } else if (m.t === "vault_result" && $("vaultMsg")) { $("vaultMsg").textContent = m.message; }
+  };
+  ws.onclose = () => setTimeout(connect, 2000);
+}
+window.bridgeHost?.onUpdate?.((text) => { const p = $("updPill"); p.hidden = !text; p.textContent = text || ""; });
+
+// pages change when the creator saves: keep the dots on the menu fresh
+const ev = new EventSource("/api/store/events");
+ev.addEventListener("change", async (e) => { const c = JSON.parse(e.data).collection; if (["pages", "layouts", "app"].includes(c)) { await loadAll(); if (!editing) renderNav(); } });
+
+(async () => {
+  await loadAll(); renderNav(); connect();
+  show(decodeURIComponent((location.hash.match(/page=([^&]+)/) || [])[1] || ""));
+})();
 </script>
 </body>
 </html>

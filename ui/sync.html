@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier Bridge</title>
+<style>
+  :root {
+    --bg: #0c0620; --panel: #1a0f38; --line: rgba(230,184,92,.35); --gold: #e6b85c;
+    --text: #f3ecff; --muted: #a99bcb; --ok: #52d68a; --warn: #f0c060; --err: #ff7a8a; --accent: #b57cff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 4px; font: 600 1.4rem Georgia, serif; letter-spacing: .2em; color: var(--gold); }
+  .sub { color: var(--muted); margin-bottom: 20px; font-size: .85rem; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin-bottom: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { margin: 0 0 8px; font-size: .72rem; letter-spacing: .16em; color: var(--gold); text-transform: uppercase; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; background: #555; }
+  .dot.on { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+  .muted { color: var(--muted); font-size: .85rem; }
+  code { background: rgba(0,0,0,.35); padding: 1px 6px; border-radius: 4px; word-break: break-all; }
+  .row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  button { font: inherit; padding: 10px 28px; border-radius: 999px; border: 1px solid var(--gold); background: rgba(181,124,255,.25); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { background: rgba(181,124,255,.5); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  button.small { padding: 3px 14px; font-size: .8rem; letter-spacing: normal; text-transform: none; }
+  input[type=text] { width: 100%; font: inherit; font-size: .85rem; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.35); color: var(--text); }
+  label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  #log { height: 340px; overflow: auto; background: rgba(0,0,0,.4); border-radius: 8px; padding: 10px; font: 12.5px/1.45 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+  .l-info { color: var(--text); } .l-warn { color: var(--warn); } .l-error { color: var(--err); }
+  .t { color: var(--muted); margin-right: 8px; }
+  #banner { display: none; margin-bottom: 14px; padding: 8px 14px; border: 1px solid var(--warn); border-radius: 8px; color: var(--warn); }
+</style>
+</head>
+<body>
+  <a href="/" style="float:right;color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.85rem">← Menu</a>
+  <h1>ATELIER BRIDGE</h1>
+  <div class="sub">phone &middot; plugin &middot; vault</div>
+  <div id="banner">Disconnected from the bridge. Is it still running? Retrying&hellip;</div>
+
+  <div class="grid">
+    <div class="card"><h2>Phone</h2><span class="dot" id="phoneDot"></span><span id="phoneText">Not connected</span></div>
+    <div class="card"><h2>Obsidian plugin</h2><span class="dot" id="pluginDot"></span><span id="pluginText">Not connected</span><div class="muted" id="projText"></div></div>
+    <div class="card">
+      <h2 style="display:flex;justify-content:space-between;align-items:center">Vault <button id="vaultEdit" class="small">Edit</button></h2>
+      <code id="vault"></code>
+      <div id="vaultForm" style="display:none;margin-top:10px">
+        <input id="vaultInput" type="text" spellcheck="false" placeholder="C:\Users\you\Documents\MyVault">
+        <div class="row" style="margin-top:8px">
+          <button id="vaultBrowse" class="small" style="display:none">Browse&hellip;</button>
+          <button id="vaultSave" class="small">Save</button>
+          <button id="vaultCancel" class="small">Cancel</button>
+        </div>
+      </div>
+      <div id="vaultMsg" class="muted" style="margin-top:6px"></div>
+    </div>
+    <div class="card"><h2>Pair the phone</h2>
+      <div class="muted">Address</div><div id="addrs"></div>
+      <div class="muted" style="margin-top:6px">Token</div><code id="token"></code>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div class="row">
+      <button id="syncBtn" disabled>Sync</button>
+      <label><input type="checkbox" id="preview"> Preview only (don't write to the vault)</label>
+      <span class="muted" id="syncText"></span>
+    </div>
+  </div>
+
+  <div class="card"><h2>Log</h2><div id="log"></div></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let ws, last = null;
+
+  function render(s) {
+    last = s;
+    $("phoneDot").className = "dot" + (s.phone ? " on" : "");
+    $("phoneText").textContent = s.phone ? "Connected: " + s.phoneName : "Not connected";
+    $("pluginDot").className = "dot" + (s.plugin ? " on" : "");
+    $("pluginText").textContent = s.plugin ? "Connected" : "Not connected";
+    $("projText").textContent = s.projectCount + " projects known";
+    $("vault").textContent = s.vaultPath;
+    $("token").textContent = s.token;
+    $("addrs").replaceChildren(...(s.addresses.length ? s.addresses : ["(none found)"]).map((a) => {
+      const c = document.createElement("code"); c.textContent = a; c.style.display = "inline-block"; c.style.marginBottom = "4px"; return c;
+    }));
+    $("preview").checked = s.preview;
+    $("syncBtn").disabled = !s.phone || s.syncing;
+    $("syncBtn").textContent = s.syncing ? "Syncing…" : "Sync";
+    $("syncText").textContent = !s.phone ? "Connect the phone to enable Sync." : "";
+  }
+
+  function addLog(line) {
+    const box = $("log");
+    const stick = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+    const d = document.createElement("div");
+    d.className = "l-" + line.level;
+    const t = document.createElement("span"); t.className = "t"; t.textContent = line.time;
+    d.append(t, document.createTextNode(line.text));
+    box.append(d);
+    if (stick) box.scrollTop = box.scrollHeight;
+  }
+
+  function connect() {
+    ws = new WebSocket("ws://" + location.host);
+    ws.onopen = () => { $("banner").style.display = "none"; ws.send(JSON.stringify({ t: "hello", role: "ui" })); };
+    ws.onmessage = (ev) => {
+      const m = JSON.parse(ev.data);
+      if (m.t === "status") render(m.status);
+      else if (m.t === "log") addLog(m.line);
+      else if (m.t === "vault_result") {
+        $("vaultMsg").textContent = m.message;
+        $("vaultMsg").style.color = m.ok ? "" : "var(--err)";
+        if (m.ok) $("vaultForm").style.display = "none";
+      }
+    };
+    ws.onclose = () => { $("banner").style.display = "block"; $("syncBtn").disabled = true; setTimeout(connect, 2000); };
+  }
+
+  // Vault editing. In the desktop app, window.bridgeHost offers a native folder picker; in a plain browser you type the path.
+  $("vaultEdit").onclick = () => {
+    $("vaultInput").value = last ? last.vaultPath : "";
+    $("vaultMsg").textContent = "";
+    $("vaultMsg").style.color = "";
+    $("vaultForm").style.display = "block";
+    $("vaultBrowse").style.display = window.bridgeHost ? "inline-block" : "none";
+    $("vaultInput").focus();
+  };
+  $("vaultCancel").onclick = () => { $("vaultForm").style.display = "none"; $("vaultMsg").textContent = ""; };
+  $("vaultSave").onclick = () => ws.send(JSON.stringify({ t: "set_vault", path: $("vaultInput").value }));
+  $("vaultInput").onkeydown = (e) => { if (e.key === "Enter") $("vaultSave").click(); };
+  $("vaultBrowse").onclick = async () => {
+    const p = await window.bridgeHost.pickFolder();
+    if (p) $("vaultInput").value = p;
+  };
+
+  $("syncBtn").onclick =() => ws.send(JSON.stringify({ t: "sync" }));
+  $("preview").onchange = (e) => ws.send(JSON.stringify({ t: "set_preview", value: e.target.checked }));
+  connect();
+</script>
+</body>
+</html>

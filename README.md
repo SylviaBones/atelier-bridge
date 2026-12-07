@@ -1,5 +1,49 @@
 # Atelier Bridge
 
+The desktop hub of Atelier. It opens on a **main menu** (Apps, Places, Nodes, Messages, Vault, Library, Helpers,
+Game, System). Each menu item is a page you design in the **Dashboard Creator**, which lives inside the app.
+It also links the phone app (Atelier Capture), the Atelier plugin in Obsidian, and your vault.
+Everything runs and saves on your computer; the only thing that ever uses the internet is the update check,
+and Settings › Updates › "Offline only" turns that off.
+
+## Install it (Windows)
+
+1. Open the repository's **Releases** page on GitHub and download `Atelier Bridge Setup <version>.exe`.
+2. Run it. Windows may warn that the publisher is unknown (the app isn't code-signed): choose **More info › Run anyway**. It puts a sparkle **Atelier Bridge** icon on the desktop and in the Start menu.
+3. On first start it asks for your Obsidian vault folder.
+4. To bring in what you made in the online Dashboard Creator: there, press the download-arrow button
+   ("Download a backup") in the top bar, then in the app go to System › Settings › Backup › Import a backup.
+
+The app updates itself: when a new release is on GitHub it downloads it and offers "Restart and update".
+
+## Using it
+
+- **Pages.** Pick any menu item. An empty page shows **✦ Create page** (top right): it opens the creator on a
+  new layout named after the page. Save it, press **← Menu**, and the page shows it, live. **✎ Edit page** opens it again.
+- **Edit menu** (top right) renames, adds, removes and reorders groups and items. A renamed item keeps its page.
+- **Apps › Dashboard Creator** opens the creator on its own. **Apps › Atelier Bridge** (also Vault › Sync & Inbox)
+  is the phone sync page.
+- **System › Settings**: vault, updates (and Offline only), backup and import, where the app keeps its data.
+
+## Where things are kept
+
+`%APPDATA%\Atelier Bridge`: `config.json` (vault, port, phone token, offline), `data/store/<collection>/<id>.json`
+(menu, pages, layouts, tokens, themes, working copies of files), `data/assets` (pictures and fonts).
+These are plain files: the backup button bundles them, and they never go to GitHub.
+
+## Making a new version (for maintainers)
+
+1. Change `version` in `package.json` in a pull request, and merge it.
+2. GitHub › Actions › **Release** › Run workflow. It builds the installer on Windows and publishes the release.
+3. Installed apps pick it up on their next start.
+
+`ui/creator/index.html` is a copy of the online Dashboard Creator. To update it, replace the file with the newest
+copy; `ui/creator/bridge-host.js` connects it to the app (storage, ← Menu, page modes) without changing it.
+
+---
+
+## The original bridge (phone sync), for development
+
 The laptop-side hub. The phone app (a `console`) and the Atelier Dashboard plugin (an `endpoint`)
 connect to it; you press **Sync** in its web page, and it writes notes and media into your vault.
 
@@ -41,5 +85,5 @@ The phone connects out and the laptop asks it for its inbox (`request_inbox`), s
 
 - `npm run app` builds and opens the bridge in its own window. On first launch it asks you to pick your vault folder.
 - Its config and data live in `%APPDATA%\\Atelier Bridge` (not in this folder), so your `config.json` here is only for `npm start`.
-- `npm run dist` makes a Windows installer in `dist/`.
-- Not yet: system-tray icon, start-with-Windows, auto-update.
+- `npm run dist` makes a Windows installer in `release/` (no publishing).
+- Not yet: system-tray icon, start-with-Windows.
