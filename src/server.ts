@@ -7,13 +7,15 @@ import { WebSocketServer, WebSocket } from "ws";
 import { loadConfig } from "./config";
 import { readJson, writeJson } from "./store";
 import { writeEntry } from "./vault";
+import { createAppStore } from "./appStore";
 import type { AckStatus, BridgeStatus, ClientMsg, Entry, LogLine, Project, Role, ServerMsg } from "./protocol";
 
 /**
  * Start the bridge. Used by the command line (src/cli.ts) and by the Electron app.
- * `uiFile` is the path of ui/index.html; the caller knows where it lives.
+ * `uiFile` is the path of ui/index.html (the main menu); the other pages sit beside it in ui/.
  */
 export function startBridge(configFile: string, uiFile: string) {
+const uiDir = path.dirname(uiFile);
 // ---------------------------------------------------------------- setup
 const cfg = loadConfig(configFile);
 const dataDir = path.join(path.dirname(configFile), "data");
@@ -23,6 +25,7 @@ const ledgerFileFor = (vault: string) =>
   path.join(dataDir, `ledger-${crypto.createHash("sha1").update(path.resolve(vault).toLowerCase()).digest("hex").slice(0, 8)}.json`);
 const legacyLedger = path.join(dataDir, "ledger.json"); // from before there was one per vault
 const projectsFile = path.join(dataDir, "projects.json"); // last project list from the plugin
+const appStore = createAppStore(dataDir); // layouts, pages, menu, working copies, pictures: see src/appStore.ts
 
 function loadLedger(vault: string, migrate = false): Record<string, string> {
   const f = ledgerFileFor(vault);
@@ -202,12 +205,36 @@ const server = http.createServer((req, res) => {
     res.writeHead(403).end("The bridge UI is only available on the computer running it.");
     return;
   }
-  if (req.url === "/" || req.url === "/index.html") {
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(fs.readFileSync(uiFile));
-  } else {
-    res.writeHead(404).end("Not found");
-  }
+  if (appStore.handle(req, res)) return;
+  serveUi(req, res);
 });
+
+// The app's pages: the main menu (/), the sync page (/sync), the Dashboard Creator (/creator/) and their files.
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon",
+  ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf",
+};
+function serveUi(req: http.IncomingMessage, res: http.ServerResponse): void {
+  let rel = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
+  if (rel === "/" ) rel = "/index.html";
+  else if (rel === "/sync") rel = "/sync.html";
+  else if (rel === "/creator" ) return void res.writeHead(302, { location: "/creator/" }).end();
+  if (rel.endsWith("/")) rel += "index.html";
+  const file = path.resolve(uiDir, "." + rel);
+  if (!file.startsWith(path.resolve(uiDir) + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    res.writeHead(404).end("Not found");
+    return;
+  }
+  let body: Buffer | string = fs.readFileSync(file);
+  // The creator page is the same file as the online version. Its connection to this app (storage, Back button)
+  // is added here, as one script tag, so the file itself can be swapped for a newer copy at any time.
+  if (rel === "/creator/index.html") {
+    const html = body.toString("utf8"), tag = '<script src="/creator/bridge-host.js"></script>';
+    body = /<head(\s[^>]*)?>/i.test(html) ? html.replace(/<head(\s[^>]*)?>/i, (h) => h + tag) : tag + html; // before any of the page's own scripts
+  }
+  res.writeHead(200, { "content-type": TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream", "cache-control": "no-store" }).end(body);
+}
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 256 * 1024 * 1024 });
 server.on("upgrade", (req, socket, head) => {
