@@ -24,12 +24,19 @@ The app updates itself: when a new release is on GitHub it downloads it and offe
 - **Apps › Dashboard Creator** opens the creator on its own. **Apps › Atelier Bridge** (also Vault › Sync & Inbox)
   is the phone sync page.
 - **System › Settings**: vault, updates (and Offline only), backup and import, where the app keeps its data.
+- **Helpers › AI Assistant**: chat with a local model through LM Studio (or Ollama), or optionally Claude with your own
+  API key. Off until you switch it on. It reads only the dashboard you share with it and never changes anything.
+  All AI code lives in `src/ai/`.
 
 ## Where things are kept
 
 `%APPDATA%\Atelier Bridge`: `config.json` (vault, port, phone token, offline), `data/store/<collection>/<id>.json`
 (menu, pages, layouts, tokens, themes, working copies of files), `data/assets` (pictures and fonts).
 These are plain files: the backup button bundles them, and they never go to GitHub.
+
+`Documents\Atelier Bridge` holds two folders you can see: `Backups` (automatic dated backups, always on) and
+`Shared with Claude` (a readable copy of your menu, pages and dashboards, only while Settings › Share with Claude is on;
+switching it off empties it; AI chats are never copied there).
 
 ## Making a new version (for maintainers)
 

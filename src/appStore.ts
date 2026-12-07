@@ -20,12 +20,17 @@ export interface AppStore {
   list(collection: string): { id: string; data: unknown }[];
   get(collection: string, id: string): unknown;
   put(collection: string, id: string, data: unknown): void;
+  /** Every collection that has documents. */
+  collections(): string[];
+  /** Called after any change, with the collection that changed (used by backups and the shared folder). */
+  onChange(fn: (collection: string) => void): void;
 }
 
 export function createAppStore(dataDir: string): AppStore {
   const storeDir = path.join(dataDir, "store");
   const assetDir = path.join(dataDir, "assets");
   const listeners = new Set<http.ServerResponse>();
+  const watchers: ((c: string) => void)[] = [];
 
   const colDir = (c: string) => {
     if (!NAME.test(c)) throw new Error("Bad collection name");
@@ -43,6 +48,13 @@ export function createAppStore(dataDir: string): AppStore {
   const get = (c: string, id: string) => readJson<unknown>(path.join(colDir(c), enc(id) + ".json"), null);
   const changed = (c: string) => {
     for (const r of listeners) r.write(`event: change\ndata: ${JSON.stringify({ collection: c })}\n\n`);
+    for (const w of watchers) {
+      try {
+        w(c);
+      } catch {
+        /* a watcher's trouble never blocks a save */
+      }
+    }
   };
   const put = (c: string, id: string, data: unknown) => {
     writeJson(path.join(colDir(c), enc(id) + ".json"), data);
@@ -155,7 +167,7 @@ export function createAppStore(dataDir: string): AppStore {
         at: Date.now(),
         collections: {},
       };
-      if (fs.existsSync(storeDir)) for (const c of fs.readdirSync(storeDir)) if (NAME.test(c)) out.collections[c] = list(c);
+      for (const c of collections()) out.collections[c] = list(c);
       json(res, 200, out);
       return true;
     }
@@ -197,5 +209,6 @@ export function createAppStore(dataDir: string): AppStore {
     return false;
   }
 
-  return { handle, list, get, put };
+  const collections = () => (fs.existsSync(storeDir) ? fs.readdirSync(storeDir).filter((c) => NAME.test(c)) : []);
+  return { handle, list, get, put, collections, onChange: (fn) => void watchers.push(fn) };
 }

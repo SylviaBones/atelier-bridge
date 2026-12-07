@@ -98,11 +98,13 @@ const DEFAULT_MENU = [
   { name: "Messages", items: ["Live feed", "Event log", "Sensor logs"] },
   { name: "Vault", items: [{ title: "Sync & Inbox", open: "sync" }, "Projects", "Actions", "Views"] },
   { name: "Library", items: ["Media (Jellyfin)", "Kiwix", "Pictures & fonts", "Almanac"] },
-  { name: "Helpers", items: ["AI assistant", "Na'li"] },
+  { name: "Helpers", items: [{ title: "AI assistant", open: "assistant" }, "Na'li"] },
   { name: "Game", items: ["XP & stardust", "Skill trees", "Pathways & shop", "Boss Battles", "Astrarium"] },
   { name: "System", items: ["Sleep / Shut down", "Pairing & access", "Health", "Downloads", { title: "Settings", open: "settings" }] },
 ];
 const norm = (m) => m.map((g) => ({ name: g.name, items: g.items.map((it) => (typeof it === "string" ? { title: it } : { ...it })).map((it) => ({ ...it, id: it.id || slug(g.name + " " + it.title) })) }));
+// built-in pages, also for menus saved before an item could open one
+const BUILTIN = { "helpers-ai-assistant": "assistant", "system-settings": "settings" };
 const HOME = "apps-atelier-bridge"; // the app opens on Apps › Atelier Bridge
 let MENU = norm(DEFAULT_MENU), PAGES = {}, LAYOUTS = {}, editing = false, cur = null, status = null;
 
@@ -161,9 +163,11 @@ function show(id) {
   cur = it ? it.id : null; renderNav();
   const m = $("main"); $("pageAct").innerHTML = ""; document.body.classList.remove("designing");
   if (!it) { m.innerHTML = `<div class="empty"><h2>Welcome back</h2><p>Pick a page on the left.</p></div>`; return; }
-  if (it.open === "creator") return frame("/creator/?embed=1", it.title, true);
-  if (it.open === "sync") return frame("/sync?embed=1", it.title);
-  if (it.open === "settings") return showSettings();
+  const open = it.open || BUILTIN[it.id];
+  if (open === "creator") return frame("/creator/?embed=1", it.title, true);
+  if (open === "sync") return frame("/sync?embed=1", it.title);
+  if (open === "assistant") return frame("/assistant?embed=1", it.title);
+  if (open === "settings") return showSettings();
   const q = `page=${encodeURIComponent(it.id)}&name=${encodeURIComponent(it.title)}`;
   if (pageMade(it)) {
     $("pageAct").innerHTML = `<a class="btn" href="#edit=${encodeURIComponent(it.id)}" title="Open this page in the Dashboard Creator">✎ Edit page</a>`;
@@ -210,8 +214,32 @@ async function showSettings() {
       <div class="muted">Everything the app keeps (menu, pages, layouts, tokens, themes, working copies of files, pictures) in one file.
       A backup downloaded from the online Dashboard Creator can be imported here too.</div>
       <div class="row"><a class="btn" href="/api/export" download="atelier-bridge-backup.json">Download a backup</a><button id="importBtn">Import a backup…</button><span class="muted" id="impMsg"></span></div></div>
+    <div class="card"><h3>Backups and sharing</h3>
+      <div class="muted">Two folders in <code id="fRoot">Documents/Atelier Bridge</code>.</div>
+      <div class="row"><b>Backups</b><span class="muted" id="bInfo">…</span></div>
+      <div class="muted">Always on: a dated copy once a day and an hour after you change something. The newest 10 are kept, plus one a day for two weeks. Bring one back with Import above. Pictures are listed in it, not copied.</div>
+      <div class="row"><button id="bNow">Back up now</button>${host?.openFolder ? '<button class="ghost" id="bOpen">Open folder</button>' : ""}<span class="muted" id="bMsg"></span></div>
+      <div class="row" style="margin-top:14px"><label><input type="checkbox" id="share"> <b>Share with Claude</b></label></div>
+      <div class="muted">While on, the app keeps a copy of your menu, pages, dashboards, themes and tokens, with a readable summary, in <code>Shared with Claude</code>. Give Claude access to just that folder in the Claude app. Turning it off empties the folder. Chats with the AI Assistant are never copied there.</div>
+      ${host?.openFolder ? '<div class="row"><button class="ghost" id="sOpen">Open folder</button></div>' : ""}</div>
+    <div class="card"><h3>AI Assistant</h3><div class="muted" id="aiInfo">…</div>
+      <div class="row"><a class="btn" href="#page=helpers-ai-assistant">Open the AI Assistant</a></div></div>
     <div class="card"><h3>Where things are kept</h3><div class="muted">${info ? `App data: <code>${esc(info.dataDir)}</code>` : "In the bridge's data folder."}</div></div>
   </div>`;
+  const paintFolders = (f) => {
+    $("fRoot").textContent = f.rootDir; $("share").checked = f.share;
+    $("bInfo").textContent = f.lastBackup ? `${f.backups} kept · last one ${new Date(f.lastBackup).toLocaleString()}` : "none yet";
+  };
+  fetch("/api/folders").then((r) => r.json()).then(paintFolders).catch(() => {});
+  $("bNow").onclick = async () => { $("bMsg").textContent = "Saving…"; const f = await (await fetch("/api/folders/backup", { method: "POST" })).json(); paintFolders(f); $("bMsg").textContent = f.name ? `Saved ${f.name}` : "Couldn't save a backup."; };
+  $("share").onchange = async (e) => { const f = await (await fetch("/api/folders/share", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ on: e.target.checked }) })).json(); paintFolders(f); toast(f.share ? "Sharing with Claude: the folder is up to date." : "Sharing is off and the folder is empty."); };
+  if ($("bOpen")) $("bOpen").onclick = () => host.openFolder("Backups");
+  if ($("sOpen")) $("sOpen").onclick = () => host.openFolder("Shared with Claude");
+  fetch("/api/ai").then((r) => r.json()).then((a) => {
+    $("aiInfo").textContent = !a.enabled ? "Switched off. Nothing AI runs until you turn it on in the assistant's page."
+      : a.provider === "local" ? `On · runs on this laptop through ${a.baseUrl}${a.model ? ` · ${a.model}` : ""}.`
+      : `On · Claude (${a.claudeModel})${a.hasKey ? "" : " · no API key yet"}${a.offline ? " · blocked while Offline only is on" : ""}.`;
+  }).catch(() => {});
   if (host) $("vaultPick").onclick = async () => { const p = await host.pickFolder(); if (p) ws?.send(JSON.stringify({ t: "set_vault", path: p })); };
   if (info) {
     $("offline").onchange = async (e) => { await host.setOffline(e.target.checked); $("checkUpd").disabled = e.target.checked; toast(e.target.checked ? "Offline only: the app won't look for updates." : "The app will look for updates when it starts."); };
