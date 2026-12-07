@@ -45,7 +45,7 @@ async function boot(): Promise<void> {
   const uiFile = path.join(app.getAppPath(), "ui", "index.html");
   const { startBridge } = await import("../src/server");
   try {
-    bridge = startBridge(configFile, uiFile);
+    bridge = startBridge(configFile, uiFile, { docsDir: app.getPath("documents") });
   } catch (e) {
     dialog.showErrorBox("Atelier Bridge could not start", e instanceof Error ? e.message : String(e));
     return app.quit();
@@ -89,6 +89,13 @@ async function boot(): Promise<void> {
   );
   ipcMain.handle("set-offline", (event, on: unknown) => (ours(event) ? updates.setOffline(!!on) : null));
   ipcMain.handle("check-updates", (event) => (ours(event) ? updates.check(true) : null));
+  // Settings › Folders: open Backups or Shared with Claude in Explorer (only those two, only inside Documents/Atelier Bridge).
+  ipcMain.handle("open-folder", async (event, which: unknown) => {
+    if (!ours(event) || (which !== "Backups" && which !== "Shared with Claude")) return false;
+    const dir = path.join(app.getPath("documents"), "Atelier Bridge", which);
+    fs.mkdirSync(dir, { recursive: true });
+    return (await shell.openPath(dir)) === "";
+  });
   await win.loadURL(`http://localhost:${bridge.cfg.port}`);
   updates.startup();
   win.on("closed", () => (win = null));

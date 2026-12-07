@@ -8,13 +8,16 @@ import { loadConfig } from "./config";
 import { readJson, writeJson } from "./store";
 import { writeEntry } from "./vault";
 import { createAppStore } from "./appStore";
+import { createFolders } from "./folders";
+import { createAssistant } from "./ai/assistant";
 import type { AckStatus, BridgeStatus, ClientMsg, Entry, LogLine, Project, Role, ServerMsg } from "./protocol";
 
 /**
  * Start the bridge. Used by the command line (src/cli.ts) and by the Electron app.
  * `uiFile` is the path of ui/index.html (the main menu); the other pages sit beside it in ui/.
+ * `docsDir` is your Documents folder: Backups and "Shared with Claude" go in Documents/Atelier Bridge.
  */
-export function startBridge(configFile: string, uiFile: string) {
+export function startBridge(configFile: string, uiFile: string, opts: { docsDir?: string } = {}) {
 const uiDir = path.dirname(uiFile);
 // ---------------------------------------------------------------- setup
 const cfg = loadConfig(configFile);
@@ -199,6 +202,17 @@ function changeVault(ws: WebSocket, requested: unknown): void {
   pushStatus();
 }
 
+// ---------------------------------------------------------------- folders you can see, and the AI Assistant
+const folders = createFolders({
+  store: appStore,
+  dataDir,
+  rootDir: path.join(opts.docsDir ?? path.join(os.homedir(), "Documents"), "Atelier Bridge"),
+  configFile,
+  log,
+  recentLog: () => recentLogs.map((l) => `${l.time} ${l.level} ${l.text}`),
+});
+const assistant = createAssistant({ configFile, store: appStore }); // all AI code is in src/ai/
+
 // ---------------------------------------------------------------- http (UI) + websocket
 const server = http.createServer((req, res) => {
   if (!LOOPBACK.has(req.socket.remoteAddress ?? "")) {
@@ -206,6 +220,8 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (appStore.handle(req, res)) return;
+  if (folders.handle(req, res)) return;
+  if (assistant.handle(req, res)) return;
   serveUi(req, res);
 });
 
@@ -219,6 +235,7 @@ function serveUi(req: http.IncomingMessage, res: http.ServerResponse): void {
   let rel = decodeURIComponent(new URL(req.url ?? "/", "http://localhost").pathname);
   if (rel === "/" ) rel = "/index.html";
   else if (rel === "/sync") rel = "/sync.html";
+  else if (rel === "/assistant") rel = "/assistant.html";
   else if (rel === "/creator" ) return void res.writeHead(302, { location: "/creator/" }).end();
   if (rel.endsWith("/")) rel += "index.html";
   const file = path.resolve(uiDir, "." + rel);
@@ -349,6 +366,7 @@ server.listen(cfg.port, "0.0.0.0", () => {
 return {
   cfg,
   stop() {
+    folders.stop();
     for (const c of wss.clients) c.terminate();
     wss.close();
     server.close();

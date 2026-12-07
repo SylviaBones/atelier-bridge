@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Assistant · Atelier Bridge</title>
+<link rel="icon" href="/icon.svg">
+<style>
+  :root {
+    --bg: #0c0620; --hull: #1a0f38; --panel: #241650; --line: #5e4a2c; --gold: #e6b85c; --gold-dim: #b8913f;
+    --text: #f3ecff; --muted: #a99bcb; --green: #52d68a; --violet: #b57cff; --violet-deep: #3b2470; --err: #ff7a8a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; grid-template-rows: auto 1fr; grid-template-columns: 240px minmax(0, 1fr) 280px; gap: 14px; padding: 14px 18px 18px; }
+  ::-webkit-scrollbar { width: 3px; height: 3px; } ::-webkit-scrollbar-thumb { background: rgba(230,184,92,.25); border-radius: 3px; }
+  * { scrollbar-width: thin; scrollbar-color: rgba(230,184,92,.25) transparent; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+  .spark { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--gold); display: grid; place-items: center; color: var(--gold); font-size: 18px; }
+  header h1 { margin: 0; font: 600 1.05rem Georgia, serif; letter-spacing: .22em; color: var(--gold); }
+  header .sub { color: var(--muted); font-size: .82rem; }
+  header .grow { flex: 1; }
+  .pill { font-size: .8rem; padding: 3px 12px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .pill.ok { color: var(--green); } .pill.wait { color: var(--gold); } .pill.off { color: var(--muted); }
+  .card { background: var(--hull); border: 1px solid var(--line); border-radius: 14px; padding: 14px; min-height: 0; display: flex; flex-direction: column; }
+  h3 { margin: 0 0 8px; font-size: .7rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); display: flex; align-items: center; gap: 8px; }
+  h3 .grow { flex: 1; }
+  button { font: inherit; font-size: .82rem; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--violet); background: none; color: var(--violet); cursor: pointer; }
+  button:hover:not(:disabled) { background: rgba(181,124,255,.18); }
+  button.gold { border-color: var(--gold); color: var(--text); background: rgba(230,184,92,.22); }
+  button.gold:hover:not(:disabled) { background: rgba(230,184,92,.4); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.mini { padding: 0 8px; font-size: .75rem; }
+  input, select, textarea { font: inherit; color: var(--text); background: rgba(0,0,0,.3); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; width: 100%; }
+  select option { background: var(--hull); }
+  .muted { color: var(--muted); font-size: .8rem; }
+  .gap { height: 10px; } hr { border: 0; border-top: 1px solid var(--line); margin: 12px 0; width: 100%; }
+  /* chats */
+  #chatList { overflow: auto; flex: 1; margin-top: 8px; }
+  .grp { font-size: .68rem; letter-spacing: .14em; color: var(--gold); margin: 10px 2px 4px; }
+  .chat { display: flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 9px; cursor: pointer; border: 1px solid transparent; }
+  .chat:hover { background: rgba(181,124,255,.12); }
+  .chat.on { border-color: var(--violet); background: rgba(181,124,255,.2); }
+  .chat span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .88rem; }
+  .chat button { display: none; border: 0; color: var(--muted); padding: 0 4px; }
+  .chat:hover button { display: inline; }
+  /* conversation */
+  #convo { min-width: 0; }
+  #title { font: 600 1.15rem Georgia, serif; margin: 0; }
+  #msgs { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px 2px; }
+  .m { max-width: 88%; padding: 9px 13px; border-radius: 12px; border: 1px solid; font-size: .92rem; overflow-wrap: anywhere; }
+  .m.user { align-self: flex-end; border-color: var(--violet); background: rgba(181,124,255,.1); white-space: pre-wrap; }
+  .m.assistant { align-self: flex-start; border-color: var(--gold-dim); background: rgba(230,184,92,.06); position: relative; margin-left: 26px; }
+  .m.assistant::before { content: "✦"; position: absolute; left: -24px; top: 6px; color: var(--gold); }
+  .m p { margin: 0 0 .6em; } .m p:last-child { margin: 0; }
+  .m ul, .m ol { margin: .2em 0 .6em; padding-left: 1.3em; }
+  .m code { background: rgba(0,0,0,.35); padding: 0 5px; border-radius: 4px; font-size: .88em; }
+  .m pre { background: rgba(0,0,0,.35); padding: 8px 10px; border-radius: 8px; overflow: auto; white-space: pre; }
+  .m details { color: var(--muted); font-size: .82rem; margin-bottom: .5em; }
+  .m details summary { cursor: pointer; }
+  .m .warn { color: var(--err); }
+  .empty { margin: auto; text-align: center; color: var(--muted); max-width: 380px; }
+  .empty b { color: var(--text); }
+  #typing { color: var(--muted); font-size: .8rem; min-height: 1.2em; padding-left: 26px; }
+  #box { width: 100%; resize: none; min-height: 58px; max-height: 200px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .row .grow { flex: 1; }
+  #shareSel { width: auto; max-width: 240px; padding: 3px 8px; font-size: .82rem; border-color: var(--violet); color: var(--violet); border-radius: 999px; }
+  /* right panel */
+  #side { overflow: auto; }
+  .seen { list-style: none; margin: 6px 0; padding: 0; font-size: .86rem; }
+  .seen li { padding: 2px 0; }
+  .switch { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: .88rem; margin: 4px 0; }
+  .switch input { display: none; }
+  .switch i { width: 34px; height: 19px; border-radius: 999px; background: #3a2d55; position: relative; flex: none; transition: background .15s; }
+  .switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: left .15s, background .15s; }
+  .switch input:checked + i { background: var(--violet-deep); }
+  .switch input:checked + i::after { left: 17px; background: var(--green); }
+  label.f { display: block; font-size: .75rem; color: var(--muted); margin: 8px 0 3px; }
+  #offNote { display: none; }
+  body.off #offNote { display: block; }
+  body.off #composer { opacity: .5; pointer-events: none; }
+  @media (max-width: 900px) { body { grid-template-columns: 200px minmax(0, 1fr); } #side { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="spark" aria-hidden="true">✦</div>
+  <div><h1>AI ASSISTANT</h1><div class="sub">Ask about your projects, dashboards and notes. It reads what you share and never changes anything on its own.</div></div>
+  <span class="grow"></span>
+  <span class="pill off" id="state">○ AI is off</span>
+</header>
+
+<section class="card" aria-label="Chats">
+  <h3>Chats <span class="grow"></span><button class="mini gold" id="newChat" title="Start a new chat (Ctrl+N)">＋ New</button></h3>
+  <input id="search" type="search" placeholder="Search chats…" aria-label="Search chats">
+  <div id="chatList"></div>
+</section>
+
+<section class="card" id="convo" aria-label="Conversation">
+  <h2 id="title">New chat</h2>
+  <div class="muted" id="sharingLine">Not sharing anything</div>
+  <div id="msgs"></div>
+  <div id="typing" aria-live="polite"></div>
+  <div id="offNote" class="muted" style="margin-bottom:6px">The assistant is switched off. Turn it on in the panel on the right.</div>
+  <div id="composer">
+    <textarea id="box" placeholder="Ask anything… (Enter to send, Shift+Enter for a new line)" aria-label="Your message"></textarea>
+    <div class="row">
+      <select id="shareSel" title="Share one dashboard with the assistant for this chat" aria-label="Share a dashboard"></select>
+      <span class="grow"></span>
+      <button id="stop" hidden>■ Stop</button>
+      <button class="gold" id="send">Send ↵</button>
+    </div>
+  </div>
+</section>
+
+<aside class="card" id="side" aria-label="Assistant settings">
+  <h3>What it can see</h3>
+  <ul class="seen" id="seen"></ul>
+  <div class="muted">Only what's listed here is sent with your message, together with this chat.</div>
+  <hr>
+  <h3>Model</h3>
+  <select id="provider" aria-label="Where the assistant runs">
+    <option value="local">On this laptop (LM Studio)</option>
+    <option value="claude">Claude (online, optional)</option>
+  </select>
+  <label class="f" for="model">Model</label>
+  <div class="row" style="margin:0;flex-wrap:nowrap"><select id="model"></select><button class="mini" id="refresh" title="Ask the server which models it has">⟳</button></div>
+  <div class="muted" id="modelMsg" style="margin-top:4px"></div>
+  <hr>
+  <h3>Running on</h3>
+  <div id="runLocal">
+    <ul class="seen"><li>● This laptop · nothing leaves it</li></ul>
+    <label class="f" for="baseUrl">Local server address</label>
+    <input id="baseUrl" spellcheck="false">
+    <div class="muted" style="margin-top:4px">LM Studio: Developer tab › Start server. Ollama: http://localhost:11434/v1</div>
+  </div>
+  <div id="runClaude" hidden>
+    <ul class="seen"><li>◌ Anthropic's servers · needs the internet</li></ul>
+    <label class="f" for="key">Anthropic API key</label>
+    <input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:6px"><button class="mini" id="saveKey">Save key</button><button class="mini" id="clearKey">Remove</button><span class="muted" id="keyMsg"></span></div>
+    <div class="muted" style="margin-top:4px">Get one at console.anthropic.com (pay as you go). It's kept only in this laptop's settings.</div>
+  </div>
+  <hr>
+  <h3>Settings</h3>
+  <label class="switch"><input type="checkbox" id="enabled"><i></i><span>AI assistant on</span></label>
+  <div class="muted" id="offlineNote"></div>
+</aside>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const api = {
+  get: async (u) => (await fetch(u, { cache: "no-store" })).json(),
+  put: async (u, v) => { const r = await fetch(u, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(v) }); return r.json(); },
+};
+const store = {
+  list: () => api.get("/api/store/chats"),
+  put: (c) => fetch(`/api/store/chats/${encodeURIComponent(c.id)}`, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(c) }),
+  del: (id) => fetch(`/api/store/chats/${encodeURIComponent(id)}`, { method: "DELETE" }),
+};
+let S = null, chats = [], cur = null, busy = null, layouts = [], serverOk = null;
+
+/* ---------- status + settings */
+async function loadSettings() {
+  S = await api.get("/api/ai");
+  $("enabled").checked = S.enabled; document.body.classList.toggle("off", !S.enabled);
+  $("provider").value = S.provider; $("baseUrl").value = S.baseUrl;
+  $("runLocal").hidden = S.provider !== "local"; $("runClaude").hidden = S.provider !== "claude";
+  $("key").placeholder = S.hasKey ? "A key is saved" : "sk-ant-…";
+  $("offlineNote").textContent = S.offline ? "Offline only is on (Settings › Updates): Claude can't be used, the local model still works." : "";
+  await loadModels();
+}
+async function loadModels() {
+  const sel = $("model"); $("modelMsg").textContent = "";
+  const r = await api.get("/api/ai/models").catch(() => ({ models: [], error: "Couldn't ask for models." }));
+  serverOk = S.provider === "claude" ? null : !r.error;
+  const want = S.provider === "claude" ? S.claudeModel : S.model;
+  const names = { "claude-opus-5-5": "Claude Opus 5.5", "claude-sonnet-5-5": "Claude Sonnet 5.5", "claude-haiku-5-5": "Claude Haiku 5.5" };
+  const list = r.models || [];
+  sel.innerHTML = (S.provider === "local" ? `<option value="">Whatever is loaded</option>` : "") +
+    list.map((m) => `<option value="${esc(m)}">${esc(names[m] || m)}</option>`).join("") +
+    (want && !list.includes(want) ? `<option value="${esc(want)}">${esc(want)}</option>` : "");
+  sel.value = want || "";
+  if (r.error) $("modelMsg").textContent = r.error;
+  paintState();
+}
+function paintState() {
+  const p = $("state");
+  if (!S.enabled) { p.className = "pill off"; p.textContent = "○ AI is off"; return; }
+  if (S.provider === "claude") {
+    if (S.offline) { p.className = "pill wait"; p.textContent = "◌ Offline only is on"; return; }
+    if (!S.hasKey) { p.className = "pill wait"; p.textContent = "◌ Add an API key"; return; }
+    p.className = "pill ok"; p.textContent = "● Claude ready"; return;
+  }
+  if (serverOk === false) { p.className = "pill wait"; p.textContent = "◌ Start LM Studio's server"; return; }
+  p.className = "pill ok"; p.textContent = "● LM Studio ready";
+}
+$("enabled").onchange = async (e) => { S = await api.put("/api/ai", { enabled: e.target.checked }); document.body.classList.toggle("off", !S.enabled); await loadModels(); };
+$("provider").onchange = async (e) => { S = await api.put("/api/ai", { provider: e.target.value }); await loadSettings(); };
+$("model").onchange = async (e) => { S = await api.put("/api/ai", S.provider === "claude" ? { claudeModel: e.target.value } : { model: e.target.value }); };
+$("refresh").onclick = loadModels;
+$("baseUrl").onchange = async (e) => {
+  const r = await fetch("/api/ai", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ baseUrl: e.target.value }) });
+  const j = await r.json(); if (!r.ok) { $("modelMsg").textContent = j.error; return; } S = j; await loadModels();
+};
+$("saveKey").onclick = async () => { const k = $("key").value.trim(); if (!k) return; S = await api.put("/api/ai", { claudeKey: k }); $("key").value = ""; $("keyMsg").textContent = "Saved."; await loadSettings(); };
+$("clearKey").onclick = async () => { S = await api.put("/api/ai", { claudeKey: "" }); $("keyMsg").textContent = "Removed."; await loadSettings(); };
+
+/* ---------- sharing a dashboard */
+async function loadLayouts() {
+  layouts = (await api.get("/api/store/layouts").catch(() => [])).map((d) => d.data?.name).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  paintShare();
+}
+function paintShare() {
+  const sel = $("shareSel"), v = cur?.share?.dashboard || "";
+  sel.innerHTML = `<option value="">📎 Share a dashboard…</option>` + layouts.map((n) => `<option value="${esc(n)}">📎 ${esc(n)}</option>`).join("");
+  sel.value = layouts.includes(v) ? v : "";
+  $("sharingLine").textContent = v ? `Sharing: ${v} dashboard` : "Not sharing anything";
+  $("seen").innerHTML = (v ? `<li>● ${esc(v)} dashboard <button class="mini" id="unshare" title="Stop sharing it">✕</button></li>` : `<li class="muted">Nothing shared yet</li>`) +
+    `<li>● This chat's messages</li>`;
+  if ($("unshare")) $("unshare").onclick = () => setShare("");
+}
+function setShare(name) { if (!cur) newChat(); cur.share = name ? { dashboard: name } : null; saveChat(); paintShare(); }
+$("shareSel").onchange = (e) => setShare(e.target.value);
+
+/* ---------- chats */
+const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function loadChats() { chats = (await store.list().catch(() => [])).map((d) => d.data).filter((c) => c && c.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)); paintList(); }
+function paintList() {
+  const q = $("search").value.trim().toLowerCase();
+  const shown = chats.filter((c) => !q || (c.title || "").toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)));
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const groups = [["TODAY", shown.filter((c) => c.updatedAt >= today)], ["EARLIER", shown.filter((c) => c.updatedAt < today)]];
+  $("chatList").innerHTML = groups.filter((g) => g[1].length).map(([g, list]) => `<div class="grp">${g}</div>` + list.map((c) =>
+    `<div class="chat ${cur && cur.id === c.id ? "on" : ""}" data-id="${esc(c.id)}"><span title="${esc(c.title)}">${esc(c.title || "New chat")}</span><button data-del="${esc(c.id)}" title="Delete this chat" aria-label="Delete chat">✕</button></div>`).join("")).join("") ||
+    `<div class="muted" style="margin:10px 2px">${q ? "No chats match." : "No chats yet."}</div>`;
+}
+$("search").oninput = paintList;
+$("chatList").onclick = async (e) => {
+  const del = e.target.closest("[data-del]");
+  if (del) {
+    if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Sure?"; setTimeout(() => { delete del.dataset.armed; del.textContent = "✕"; }, 2500); return; }
+    await store.del(del.dataset.del); chats = chats.filter((c) => c.id !== del.dataset.del); if (cur?.id === del.dataset.del) cur = null; paintList(); paintChat(); return;
+  }
+  const row = e.target.closest(".chat"); if (!row) return;
+  cur = chats.find((c) => c.id === row.dataset.id) || null; paintList(); paintChat(); paintShare();
+};
+function newChat() { cur = { id: uid(), title: "", messages: [], share: cur?.share || null, createdAt: Date.now(), updatedAt: Date.now() }; paintChat(); paintList(); paintShare(); $("box").focus(); }
+$("newChat").onclick = newChat;
+addEventListener("keydown", (e) => { if (e.ctrlKey && e.key.toLowerCase() === "n") { e.preventDefault(); newChat(); } });
+async function saveChat() {
+  if (!cur || !cur.messages.length) return;
+  cur.updatedAt = Date.now();
+  if (!chats.includes(cur)) chats.unshift(cur);
+  chats.sort((a, b) => b.updatedAt - a.updatedAt); paintList();
+  await store.put(cur);
+}
+
+/* ---------- showing messages: a little Markdown, and <think> as a folded "Thinking" note */
+function md(src) {
+  let thinking = "", open = false;
+  src = src.replace(/<think>([\s\S]*?)(<\/think>|$)/g, (_, t, end) => { thinking += t; open = !end; return ""; });
+  const blocks = esc(src.trim()).split(/```/);
+  let html = blocks.map((b, i) => {
+    if (i % 2) return `<pre>${b.replace(/^\w*\n/, "")}</pre>`;
+    return b.split(/\n{2,}/).map((para) => {
+      const lines = para.split("\n");
+      if (lines.every((l) => /^\s*([-*•]|\d+\.)\s+/.test(l) || !l.trim())) {
+        const ol = /^\s*\d+\./.test(lines[0]);
+        return `<${ol ? "ol" : "ul"}>` + lines.filter((l) => l.trim()).map((l) => `<li>${inline(l.replace(/^\s*([-*•]|\d+\.)\s+/, ""))}</li>`).join("") + `</${ol ? "ol" : "ul"}>`;
+      }
+      return para.trim() ? `<p>${inline(para).replace(/\n/g, "<br>")}</p>` : "";
+    }).join("");
+  }).join("");
+  html = html.replace(/(⚠[^<]*)/g, '<span class="warn">$1</span>');
+  const t = thinking.trim() ? `<details${open ? " open" : ""}><summary>${open ? "Thinking…" : "Thought it through"}</summary>${esc(thinking.trim()).replace(/\n/g, "<br>")}</details>` : "";
+  return t + html;
+}
+const inline = (s) => s.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*)\*/g, "$1<i>$2</i>").replace(/^#{1,4}\s+(.*)$/gm, "<b>$1</b>");
+function paintChat() {
+  $("title").textContent = cur?.title || "New chat";
+  const box = $("msgs");
+  if (!cur || !cur.messages.length) {
+    box.innerHTML = `<div class="empty"><b>What would you like to talk about?</b><br>Share a dashboard below if you want me to look at one. Everything stays on this laptop while you use LM Studio.</div>`;
+    return;
+  }
+  box.innerHTML = cur.messages.map((m) => m.role === "user" ? `<div class="m user">${esc(m.content)}</div>` : `<div class="m assistant">${md(m.content)}</div>`).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ---------- sending */
+async function send() {
+  const text = $("box").value.trim();
+  if (!text || busy || !S?.enabled) return;
+  if (!cur) newChat();
+  cur.messages.push({ role: "user", content: text, at: Date.now() });
+  if (!cur.title) cur.title = text.replace(/\s+/g, " ").slice(0, 60);
+  $("box").value = ""; await saveChat(); paintChat();
+  const reply = { role: "assistant", content: "", at: Date.now() };
+  cur.messages.push(reply);
+  const box = $("msgs"); box.insertAdjacentHTML("beforeend", `<div class="m assistant"></div>`); const el = box.lastElementChild;
+  busy = new AbortController(); $("send").disabled = true; $("stop").hidden = false; $("typing").textContent = "Thinking…";
+  try {
+    const r = await fetch("/api/ai/chat", { method: "POST", headers: { "content-type": "application/json" }, signal: busy.signal,
+      body: JSON.stringify({ messages: cur.messages.slice(0, -1).map(({ role, content }) => ({ role, content })), share: cur.share || undefined }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); reply.content = `⚠ ${j.error || "Something went wrong (" + r.status + ")."}`; }
+    else {
+      const rd = r.body.getReader(), dec = new TextDecoder();
+      for (;;) {
+        const { done, value } = await rd.read(); if (done) break;
+        reply.content += dec.decode(value, { stream: true });
+        el.innerHTML = md(reply.content); $("typing").textContent = /<think>(?![\s\S]*<\/think>)/.test(reply.content) ? "Thinking…" : "Writing…";
+        if (box.scrollHeight - box.scrollTop - box.clientHeight < 160) box.scrollTop = box.scrollHeight;
+      }
+    }
+  } catch (e) {
+    if (e.name !== "AbortError") reply.content += `\n\n⚠ ${e.message}`;
+    else reply.content += reply.content ? "\n\n(stopped)" : "(stopped)";
+  }
+  busy = null; $("send").disabled = false; $("stop").hidden = true; $("typing").textContent = "";
+  if (!reply.content.trim()) reply.content = "⚠ No answer came back.";
+  el.innerHTML = md(reply.content); await saveChat();
+  if (/⚠/.test(reply.content)) loadModels();
+}
+$("send").onclick = send;
+$("stop").onclick = () => busy?.abort();
+$("box").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$("box").addEventListener("input", (e) => { e.target.style.height = "auto"; e.target.style.height = Math.min(200, e.target.scrollHeight) + "px"; });
+
+// keep the dashboard list fresh when the creator saves
+try { new EventSource("/api/store/events").addEventListener("change", (e) => { if (JSON.parse(e.data).collection === "layouts") loadLayouts(); }); } catch (_) {}
+
+(async () => { await loadSettings(); await Promise.all([loadChats(), loadLayouts()]); paintChat(); $("box").focus(); })();
+</script>
+</body>
+</html>
