@@ -34,7 +34,7 @@
 </style>
 </head>
 <body>
-  <a href="/" style="float:right;color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.85rem">← Menu</a>
+  <a href="/" id="toMenu" style="float:right;color:var(--gold);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:.85rem">← Menu</a>
   <h1>ATELIER BRIDGE</h1>
   <div class="sub">phone &middot; plugin &middot; vault</div>
   <div id="banner">Disconnected from the bridge. Is it still running? Retrying&hellip;</div>
@@ -73,6 +73,7 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
+  if (new URLSearchParams(location.search).get("embed") === "1") { $("toMenu").remove(); document.querySelector("h1").remove(); document.querySelector(".sub").remove(); } // inside the menu, which has the title
   let ws, last = null;
 
   function render(s) {

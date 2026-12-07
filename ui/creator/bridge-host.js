@@ -12,6 +12,8 @@
   const enc = encodeURIComponent;
   const q = new URLSearchParams(location.search);
   const PAGE = q.get("page"), NAME = q.get("name"), VIEW = q.get("view") === "1";
+  const EMBED = window.parent !== window; // inside the main menu's pane: the menu stays beside it
+  const toMenu = () => { if (EMBED) parent.postMessage({ t: "bridge-back", page: PAGE }, location.origin); else location.href = "/" + (PAGE ? "#page=" + enc(PAGE) : ""); };
   const subs = new Map(); // collection -> Set of [onNext, onError]
   const firstSnap = new Set(); // collections that have delivered their first snapshot
   let events = null;
@@ -102,9 +104,13 @@
       border:1px solid rgba(230,184,92,.6);background:rgba(12,6,32,.92);color:#f3ecff;cursor:pointer;text-decoration:none}
     #bridgeBack:hover{background:rgba(181,124,255,.35)}
     html.bridge-view header.top, html.bridge-view .main, html.bridge-view #bridgeBack{visibility:hidden}
-    html.bridge-view #liveClose, html.bridge-view #liveFs{display:none!important}`;
+    html.bridge-view #liveClose, html.bridge-view #liveFs{display:none!important}
+    html.bridge-embed #bridgeBack{display:none}
+    *{scrollbar-width:thin;scrollbar-color:rgba(230,184,92,.25) transparent}
+    ::-webkit-scrollbar{width:3px;height:3px}::-webkit-scrollbar-thumb{background:rgba(230,184,92,.25);border-radius:3px}::-webkit-scrollbar-track{background:transparent}`;
   document.head.appendChild(css);
   if (VIEW) document.documentElement.classList.add("bridge-view");
+  if (EMBED) document.documentElement.classList.add("bridge-embed");
 
   // the creator's own names (load, saved, openLive...) exist once its script has run
   const has = (n) => { try { return typeof eval(n) !== "undefined"; } catch (_) { return false; } };
@@ -115,10 +121,26 @@
   }
 
   window.addEventListener("DOMContentLoaded", () => {
+    // The creator's own Back button: goes back through dashboards first, then to the menu.
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("#backBtn");
+      if (!b) return;
+      let stack = 0; try { stack = eval("navStack").length; } catch (_) {}
+      if (!stack) { e.preventDefault(); e.stopImmediatePropagation(); toMenu(); }
+    }, true);
+    whenReady(() => {
+      /* global backState */
+      try {
+        const orig = backState;
+        backState = function () { orig(); const bb = document.getElementById("backBtn"); if (bb && bb.disabled) { bb.disabled = false; bb.title = "Back to the menu"; } };
+        backState();
+      } catch (_) {}
+    });
     if (!VIEW) {
       const a = document.createElement("a");
       a.id = "bridgeBack";
       a.href = "/" + (PAGE ? "#page=" + enc(PAGE) : "");
+      a.addEventListener("click", (e) => { e.preventDefault(); toMenu(); });
       a.textContent = "← Menu";
       a.title = "Back to the main menu. Save first: unsaved changes stay in this window's draft.";
       document.body.appendChild(a);
