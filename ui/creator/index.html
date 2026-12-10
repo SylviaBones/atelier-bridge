@@ -288,7 +288,7 @@ dialog.baydlg{width:min(1180px,calc(100vw - 32px));max-height:calc(100vh - 40px)
 .bayed .bgoed{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:6px;border-top:1px dashed var(--line)}.bayed .bgoed.flash{animation:goflash 1.2s ease-out}@keyframes goflash{0%{background:rgba(217,181,106,.28)}100%{background:transparent}}
 .bsrc .jrow.sub.ptr .lbl small{color:var(--gold)}.bsrc .jrow.sub.ptrf{padding-left:44px}.bsrc .jrow.sub.ptr{padding-left:12px}
 .ptab .kw{display:flex;align-items:center;gap:2px}.ptab .kw input{flex:1;min-width:0}.ptab .pedit{all:unset;cursor:pointer;color:var(--muted);font-size:.8rem;padding:0 4px;opacity:.4}.ptab .pedit:hover{color:var(--gold)}.ptab tr:hover .pedit{opacity:1}.ptab .pto{display:block;color:var(--gold);font-size:.7rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.propdlg{width:min(460px,calc(100vw - 32px))}.propdlg .prow{display:flex;flex-direction:column;gap:4px;margin:10px 0}.propdlg .prow .hintx{font-size:.78rem}.propdlg .pto2{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.propdlg .pto2 select{flex:1;min-width:120px}
+.propdlg{width:min(460px,calc(100vw - 32px))}.propdlg .prow{display:flex;flex-direction:column;gap:4px;margin:10px 0}.propdlg .prow .hintx{font-size:.78rem}.propdlg #propTos{display:flex;flex-direction:column;gap:6px}.propdlg #propTos .px{flex:none}.propdlg [data-pth]{flex-basis:100%;font-size:.74rem}.propdlg #propToAdd{align-self:flex-start}.propdlg .pto2{flex-wrap:wrap;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.propdlg .pto2 select{flex:1;min-width:120px}
 .cgo{grid-column:1 / -1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-left:30px;font-size:.8rem}.cgo .hintx{font-size:.78rem}
 #app.preview .blk.hasgo{cursor:pointer}#app.preview .blk.hasgo:hover{filter:brightness(1.15)}
 .baydlg:has(#schemaEd:not([hidden])) .bay{height:min(38vh,400px)}
@@ -1230,10 +1230,10 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
   <dialog class="note propdlg" id="propDlg" aria-labelledby="propH">
     <h3 id="propH">Property</h3>
     <div class="prow"><label class="hintx" for="propType">Type</label><select class="select" id="propType"></select></div>
-    <div class="prow"><label class="hintx" for="propNote">Description</label><input class="input" id="propNote" placeholder="What it holds, e.g. the idTags of the projects this skill serves" autocomplete="off"></div>
-    <div class="prow"><span class="hintx">Points to: its values match a property of another file. A skill's projects match the TRC's idTag; a TRC's pmLink matches PM Projects' title.</span>
-      <div class="pto2"><select class="select mini" id="propToFile" aria-label="Which file"></select><span class="hintx">›</span><select class="select mini" id="propToProp" aria-label="Which property"></select></div>
-      <span class="hintx" id="propToHint"></span></div>
+    <div class="prow"><label class="hintx" for="propNote">Description</label><input class="input" id="propNote" placeholder="What it holds, e.g. the projects this skill serves" autocomplete="off"></div>
+    <div class="prow"><span class="hintx">Points to: its values match a property of another file, or of this one. A skill's projects match the TRC's idTag; a TRC's tags can match other TRCs' idTag. Add more places when the values can live in several files.</span>
+      <div id="propTos"></div>
+      <button class="btn small" id="propToAdd" type="button">＋ Add another place</button></div>
     <div class="row"><span class="end"><button class="btn small" id="propCancel" type="button">Cancel</button><button class="btn small gold" id="propSave" type="button">Save</button></span></div>
   </dialog>
   <dialog class="note fddlg" id="fdDlg" aria-labelledby="fdH">
@@ -3232,9 +3232,9 @@ $('backupBtn').addEventListener('click', ()=>backupAll());
 let liveOn = false, liveStash = null, liveBase = null, liveGlass = null;   // liveGlass: a section look tried in the window (null = the theme's)   // liveBase: each section's rows as designed, so grown ones can push
 function liveRows(from, all){ if(!String(from||'').startsWith('md:')) return null; const m = MDS.find(x=>x.key===from.slice(3)); if(!m) return null;
   const ps = ptrsOf(from);
-  const rows = lvRows(parseMd(m.text||''), m).map(r=>{ const g = r.get; return {...r, note:m.name, get:k=>{ const i = String(k).indexOf('>'); if(i<0) return g(k);
+  const rows = lvRows(parseMd(m.text||''), m).map(r=>{ const g = r.get; return {...r, note:m.name, src:from, get:k=>{ const i = String(k).indexOf('>'); if(i<0) return g(k);
       const p = k.slice(0,i), q = k.slice(i+1), f = ps.find(x=>x.name===p); if(!f || liveRowsDepth>3) return '';
-      liveRowsDepth++; try{ return [...new Set(ptrMatch(g(p), liveRows(f.to.file, true), f.to.prop).map(x=>String(x.get(q)??'').trim()).filter(Boolean))].join(', '); } finally{ liveRowsDepth--; } }}; });
+      liveRowsDepth++; try{ return [...new Set(ptrMatchAll(g(p), f, {src:from, r:r.r}).map(x=>String(x.get(q)??'').trim()).filter(Boolean))].join(', '); } finally{ liveRowsDepth--; } }}; });
   return all ? rows : workRows(rows, from); }
 let liveRowsDepth = 0;
 /* Working on a project: a file of PM projects gives that project's row; a file whose rows point at projects (pmLink,
@@ -4205,7 +4205,7 @@ let SOURCES = [SRC_TYPED], SRC_META = {};   // filled from the test notes by not
 const srcPlugged = () => [...new Set(widgets.flatMap(w=>w.blocks.flatMap(b=>b.source?.from ? [b.source.from, ...(b.source.also||[]).map(a=>a.from)] : [])).filter(Boolean))];
 const READY = [['need','Needed'],['built','Built'],['ask','Open question']];
 // what kind of thing comes through the connection
-const CTYPES = [['','—'],['state','State (picks a bit\'s state)'],['data','Data / number'],['bool','Boolean (yes / no)'],['text','Text'],['list','List of items'],['tasks','Tasks (tick boxes)'],['link','Link'],['tags','Tags (idTags)'],['picture','Picture'],['date','Date or time']];
+const CTYPES = [['','—'],['state','State (picks a bit\'s state)'],['data','Data / number'],['bool','Boolean (yes / no)'],['text','Text'],['list','List of items'],['tasks','Tasks (tick boxes)'],['link','Link'],['tags','Tags'],['picture','Picture'],['date','Date or time']];
 // b.source = {on, from, type, what, ready}: on = this block needs a live connection (older saves: having a source means on)
 const srcOn = b => !!(b.source && (b.source.on ?? !!b.source.from));
 // b.source.also = [{from, what}]: extra cables into the same block (a list fed by pinned + active projects)
@@ -4438,7 +4438,7 @@ $('schemaEd').addEventListener('click', async e=>{
     (SCHEMAS[key]||[]).forEach(f=>{ if(!kept.has(f.name)) text = applyChange(text, {kind:'unprop', key:f.name}); });
     rows.forEach(f=>{ if(!f.orig) text = fmSetRow(text, null, f.name, f.value);
       else if(f.name!==f.orig || f.value!==f.ov){ text = fmSetRow(text, f.orig, f.name, f.value); if(f.name!==f.orig) ren[f.orig] = f.name; } });
-    const fields = {}; rows.forEach(f=>{ const o = {}; if(f.type && f.type!==(String(f.value).includes(',') ? 'list' : guessType(f.value))) o.type = f.type; if(f.note) o.note = f.note; if(f.to) o.to = f.to; if(Object.keys(o).length) fields[f.name] = o; });
+    const fields = {}; rows.forEach(f=>{ const o = {}; if(f.type && f.type!==(String(f.value).includes(',') ? 'list' : guessType(f.value))) o.type = f.type; if(f.note) o.note = f.note; if(f.to) o.to = f.to; if(f.more?.length) o.more = f.more; if(Object.keys(o).length) fields[f.name] = o; });
     const inst = (m.inst||[]).map(x=>({...x, vals:Object.fromEntries(Object.entries(x.vals||{}).filter(([k])=>kept.has(k)||!(SCHEMAS[key]||[]).some(f=>f.name===k)).map(([k,v])=>[ren[k]||k, v]))}));
     const src = {color:srcDraft.color, ...(srcDraft.pic?{pic:srcDraft.pic}:{}), ...(srcDraft.via?{via:srcDraft.via, viaField:srcDraft.viaField||''}:{}), ...(srcDraft.how?{how:srcDraft.how}:{}), ...(Object.keys(fields).length?{fields}:{})};
     await saveMd({...m, name:(srcDraft.label||'').trim()||m.name, text, src, ...(m.inst?{inst}:{})});
@@ -4475,7 +4475,7 @@ function noteSources(){
   SOURCES = SOURCES.filter(([k])=>!isMdSrc(k)); Object.keys(SCHEMAS).forEach(k=>{ if(isMdSrc(k)) delete SCHEMAS[k]; }); Object.keys(SRC_META).forEach(k=>{ if(isMdSrc(k)) delete SRC_META[k]; });
   ms.forEach(m=>{ const k = 'md:'+m.key, o = m.src||{}; SOURCES.push([k, m.folder ? `${m.folder} › ${m.name}` : m.name]);
     SRC_META[k] = {color:o.color||foldCol(m.folder), pic:o.pic||'', via:o.via||'', viaField:o.viaField||'', how:o.how||''};
-    SCHEMAS[k] = parseMd(m.text).props.map(p=>{ const fo = o.fields?.[p.k]||{}, v = m.tpl ? ((m.inst||[]).find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v; return {name:p.k, type:fo.type||guessType(v), ...(fo.note?{note:fo.note}:{}), ...(fo.to?.file?{to:fo.to}:{}), v:showV(v)}; }); });
+    SCHEMAS[k] = parseMd(m.text).props.map(p=>{ const fo = o.fields?.[p.k]||{}, v = m.tpl ? ((m.inst||[]).find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v; return {name:p.k, type:fo.type||guessType(v), ...(fo.note?{note:fo.note}:{}), ...(fo.to?.file?{to:fo.to}:{}), ...(fo.more?.length?{more:fo.more}:{}), v:showV(v)}; }); });
   renderSchemaLists(); if($('bayDlg')?.open){ renderBay(); drawCables(); }
 }
 const mdOfSrc = k => isMdSrc(k) ? MDS.find(m=>'md:'+m.key===k) : null;
@@ -4484,8 +4484,8 @@ const srcGrpSave = () => { try{ localStorage.setItem('atelier-srcgrp', JSON.stri
 function baySrcHTML(){
   const plugged = new Set(srcPlugged());
   const jrow = (v, l, pu) => { const op = srcOpen.has(v), fs = SCHEMAS[v]||[];
-    return `<div class="sgrp${op?' open':''}" style="--jc:${srcCol(v)}"><div class="jrow">${fs.length?`<button class="sfold" data-sfold="${v}" type="button" title="${op?'Fold':'Show'} its properties" aria-expanded="${op}">${op?'▾':'▸'}</button>`:'<span class="sfold"></span>'}<button class="sedit" data-sedit="${v}" type="button" title="Edit ${esc(l)}: name, properties, colour, picture" aria-label="Edit ${esc(l)}">${ic('pencil')}</button>${pu?`<span class="spic" style="background-image:url('${esc(pu)}')"></span>`:''}<span class="lbl">${esc(l)}<span class="nf">${fs.length||''}</span></span><span class="jack full" data-jsrc="${v}" title="Drag to a block"></span></div>${op?fs.map(f=>`<div class="jrow sub"><span class="lbl">${esc(f.name)}${f.type?`<small> · ${esc(Object.fromEntries(CTYPES)[f.type]||f.type)}</small>`:''}</span>${f.v?`<span class="sv" title="${esc(f.v)}">${esc(f.v)}</span>`:''}${(t=>`<button class="mktok${t?' has':''}" type="button" data-mktok="${esc(v)}" data-mkfield="${esc(f.name)}" title="${t?`Token {${esc(t.name)}} reads this. Click to see it`:'Make a token from this property, to type as {name} in any dashboard'}">{ }</button>`)(TOKS.find(t=>t.from===v && t.what===f.name))}<span class="jack full" data-jsrc="${v}" data-jfield="${esc(f.name)}" title="Drag ${esc(f.name)} to a block"></span></div>${f.to?.file ? (()=>{ const ok = v+'|'+f.name, op = srcOpen.has(ok), tf = SCHEMAS[f.to.file]||[];
-      return `<div class="jrow sub ptr"><button class="sfold" data-sfold="${esc(ok)}" type="button" title="${op?'Fold':'Show'} what it points to" aria-expanded="${op}">${op?'▾':'▸'}</button><span class="lbl"><small>→ ${esc(mdOfSrc(f.to.file)?.name||f.to.file)} › ${esc(f.to.prop==='__name'?'name':f.to.prop)}</small></span></div>${op ? tf.map(t=>`<div class="jrow sub ptrf"><span class="lbl">↳ ${esc(t.name)}</span><span class="jack full" data-jsrc="${v}" data-jfield="${esc(f.name+'>'+t.name)}" title="Drag: ${esc(f.name)} › ${esc(mdOfSrc(f.to.file)?.name||'')} › ${esc(t.name)}"></span></div>`).join('') : ''}`; })() : ''}`).join(''):''}</div>`; };
+    return `<div class="sgrp${op?' open':''}" style="--jc:${srcCol(v)}"><div class="jrow">${fs.length?`<button class="sfold" data-sfold="${v}" type="button" title="${op?'Fold':'Show'} its properties" aria-expanded="${op}">${op?'▾':'▸'}</button>`:'<span class="sfold"></span>'}<button class="sedit" data-sedit="${v}" type="button" title="Edit ${esc(l)}: name, properties, colour, picture" aria-label="Edit ${esc(l)}">${ic('pencil')}</button>${pu?`<span class="spic" style="background-image:url('${esc(pu)}')"></span>`:''}<span class="lbl">${esc(l)}<span class="nf">${fs.length||''}</span></span><span class="jack full" data-jsrc="${v}" title="Drag to a block"></span></div>${op?fs.map(f=>`<div class="jrow sub"><span class="lbl">${esc(f.name)}${f.type?`<small> · ${esc(Object.fromEntries(CTYPES)[f.type]||f.type)}</small>`:''}</span>${f.v?`<span class="sv" title="${esc(f.v)}">${esc(f.v)}</span>`:''}${(t=>`<button class="mktok${t?' has':''}" type="button" data-mktok="${esc(v)}" data-mkfield="${esc(f.name)}" title="${t?`Token {${esc(t.name)}} reads this. Click to see it`:'Make a token from this property, to type as {name} in any dashboard'}">{ }</button>`)(TOKS.find(t=>t.from===v && t.what===f.name))}<span class="jack full" data-jsrc="${v}" data-jfield="${esc(f.name)}" title="Drag ${esc(f.name)} to a block"></span></div>${ptrTo(f).length ? (()=>{ const ok = v+'|'+f.name, op = srcOpen.has(ok), tf = [...new Map(ptrTo(f).flatMap(t=>SCHEMAS[t.file]||[]).map(x=>[x.name, x])).values()];
+      return `<div class="jrow sub ptr"><button class="sfold" data-sfold="${esc(ok)}" type="button" title="${op?'Fold':'Show'} what it points to" aria-expanded="${op}">${op?'▾':'▸'}</button><span class="lbl"><small>→ ${esc(ptrTo(f).map(ptrLabel).join(' · '))}</small></span></div>${op ? tf.map(t=>`<div class="jrow sub ptrf"><span class="lbl">↳ ${esc(t.name)}</span><span class="jack full" data-jsrc="${v}" data-jfield="${esc(f.name+'>'+t.name)}" title="Drag: ${esc(f.name)} › ${esc(t.name)}"></span></div>`).join('') : ''}`; })() : ''}`).join(''):''}</div>`; };
   const groups = [...foldersHere().map(f=>[f, MDS.filter(m=>m.folder===f)]), ['', MDS.filter(m=>!m.folder || !foldersHere().includes(m.folder))]].filter(([f,ms])=>ms.length);
   let h = groups.map(([f,ms])=>{ const g = f||'(no folder)', n = ms.filter(m=>plugged.has('md:'+m.key)).length, op = srcGrpOpen.has(g);
     return `<div class="sfg${op?' open':''}" data-sfgk="${esc(g)}" style="--jc:${foldCol(f)}"><button class="sfgh" type="button" data-sfg="${esc(g)}" aria-expanded="${op}"><span class="fchev">${op?'▾':'▸'}</span>${ic('folder')}<span class="nm">${esc(f||'No folder')}</span><small>${ms.length}${n?` · ${n} plugged`:''}</small><span class="gj" data-gj="${esc(g)}"></span></button>${op?ms.sort((a,b)=>a.name.localeCompare(b.name)).map(m=>jrow('md:'+m.key, m.name, srcPicUrl('md:'+m.key))).join(''):''}</div>`; }).join('');
@@ -6097,8 +6097,8 @@ function propsTableHTML(pr, m = MDS.find(x=>x.key===mdSel)){
   if(ptView==='list' && m) return sw + listViewHTML(pr, m);
   return sw + `<div class="ptwrap" id="mdProps"><table class="ptab" style="min-width:${400 + 150*(inst.length+(m?.tpl?0:1))}px"><colgroup><col class="ck"><col class="ct">${m?.tpl?'':'<col class="cv">'}${inst.map(()=>'<col class="cv">').join('')}<col class="cx"></colgroup>
     <thead><tr><th>Property</th><th>Type</th>${m?.tpl ? '' : '<th>' + (ptEditHead==='s' ? `<span class="ih"><input data-sn value="${esc(m?.name||'')}" aria-label="Note name"></span>` : (m?.tpl ? `<span class="ih" title="The template: every note of this kind has these properties. Leave it empty; a value here is used where a note leaves that property empty."><span class="hn">Template</span><button class="pe" type="button" data-ihe="s" title="Rename this file">✎</button></span>` : `<span class="ih" title="The note itself (the sample)"><span class="hn">${esc(m?.name||'Sample')}</span><button class="pe" type="button" data-ihe="s" title="Rename the note">✎</button></span>`)) + '</th>'}${inst.map((c,i)=>`<th>${ptEditHead===i ? `<span class="ih"><input data-in="${i}" value="${esc(c.name)}" aria-label="Column title"></span>` : `<span class="ih"><span class="hn">${esc(c.name)}</span><button class="pe" type="button" data-ihe="${i}" title="See what made this column, and rename it">✎</button><button class="px" type="button" data-inx="${i}" title="Remove this column">✕</button></span>`}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${pr.props.map((p,i)=>`<tr data-pr="${i}" data-k="${esc(p.k)}"><td class="k"><span class="kw"><input data-pc="k" value="${esc(p.k)}" aria-label="Property name"><button class="pe pedit" type="button" data-pedit="${esc(p.k)}" title="Edit this property: type, description, what it points to">✎</button></span></td><td class="t">${(()=>{ const fo = m?.src?.fields?.[p.k] || {}, g = guessType(m?.tpl ? (inst.find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v), to = fo.to;
-      return `<span title="${fo.type?'Set by you':'Worked out from the values'}${fo.note?' · '+esc(fo.note):''}">${esc(T[fo.type||g]||'—')}</span>${to?.file ? `<small class="pto" title="Values here match ${esc(srcLabel(to.file))} › ${esc(to.prop)}">→ ${esc((mdOfSrc(to.file)?.name)||to.file)} › ${esc(to.prop)}</small>` : ''}`; })()}</td>${m?.tpl ? '' : `<td><input data-pc="v" value="${esc(showV(p.v))}" aria-label="Sample value of ${esc(p.k)}"></td>`}${inst.map((c,ci)=>`<td class="iv"><input data-pc="iv" data-ii="${ci}" value="${esc(c.vals?.[p.k]??'')}" placeholder="${esc(showV(p.v))}" ${c.vals?.[p.k]!=null && c.vals[p.k]!=='' ? '' : 'title="Empty: showing the Sample value. Type to give this one its own."'} aria-label="${esc(c.name)}: ${esc(p.k)}"></td>`).join('')}<td><button class="px" type="button" data-prx title="Remove this property">✕</button></td></tr>`).join('')}
+    ${pr.props.map((p,i)=>`<tr data-pr="${i}" data-k="${esc(p.k)}"><td class="k"><span class="kw"><input data-pc="k" value="${esc(p.k)}" aria-label="Property name"><button class="pe pedit" type="button" data-pedit="${esc(p.k)}" title="Edit this property: type, description, what it points to">✎</button></span></td><td class="t">${(()=>{ const fo = m?.src?.fields?.[p.k] || {}, g = guessType(m?.tpl ? (inst.find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v), tos = ptrTo(fo);
+      return `<span title="${fo.type?'Set by you':'Worked out from the values'}${fo.note?' · '+esc(fo.note):''}">${esc(T[fo.type||g]||'—')}</span>${tos.map(to=>`<small class="pto" title="Values here match ${esc(to.file==='md:'+m?.key?'this file':srcLabel(to.file))} › ${esc(to.prop)}">→ ${esc(to.file==='md:'+m?.key?'this file':(mdOfSrc(to.file)?.name)||to.file)} › ${esc(to.prop==='__name'?'name':to.prop)}</small>`).join('')}`; })()}</td>${m?.tpl ? '' : `<td><input data-pc="v" value="${esc(showV(p.v))}" aria-label="Sample value of ${esc(p.k)}"></td>`}${inst.map((c,ci)=>`<td class="iv"><input data-pc="iv" data-ii="${ci}" value="${esc(c.vals?.[p.k]??'')}" placeholder="${esc(showV(p.v))}" ${c.vals?.[p.k]!=null && c.vals[p.k]!=='' ? '' : 'title="Empty: showing the Sample value. Type to give this one its own."'} aria-label="${esc(c.name)}: ${esc(p.k)}"></td>`).join('')}<td><button class="px" type="button" data-prx title="Remove this property">✕</button></td></tr>`).join('')}
     ${ptAdding ? `<tr class="new"><td class="k"><input data-pc="nk" placeholder="property name" aria-label="New property name"></td><td class="t"></td>${m?.tpl ? '' : '<td><input data-pc="nv" placeholder="sample value" aria-label="New property sample value"></td>'}${inst.map(()=>'<td></td>').join('')}<td></td></tr>` : ''}
     </tbody></table></div>
     <div class="ptbtns"><button class="btn small" type="button" id="ptAdd">＋ Add property</button><button class="btn small" type="button" id="ptGen" title="Add a column: give it a title and paste text to fill it">Generate…</button>${m && !m.tpl ? `<button class="btn small" type="button" id="ptTpl" title="Make this file a template for its kind of note: its values move into a column of their own, the template keeps only the property names, and each column is one real note">Make it a template</button>` : ''}<button class="btn small" type="button" id="ptFill" title="Fill every empty cell in the columns, worked out from the sample and the column's title"${inst.length?'':' disabled'}>Fill</button></div>`;
@@ -6590,36 +6590,51 @@ function openPropDlg(k){ const m = MDS.find(x=>x.key===mdSel); if(!m) return; pr
   $('propH').textContent = `${m.name} › ${k}`;
   $('propType').innerHTML = `<option value="">Work it out from the values${f?` (${esc(Object.fromEntries(CTYPES)[guessType(f.v)]||'—')})`:''}</option>` + CTYPES.filter(([v])=>v && v!=='state').map(([v,l])=>`<option value="${v}" ${v===fo.type?'selected':''}>${esc(l)}</option>`).join('');
   $('propNote').value = fo.note || '';
-  $('propToFile').innerHTML = `<option value="">Nothing</option>` + MDS.filter(x=>x.key!=='_folders' && x.key!==m.key).sort((a,b)=>a.name.localeCompare(b.name)).map(x=>`<option value="md:${esc(x.key)}" ${'md:'+x.key===fo.to?.file?'selected':''}>${esc(x.folder?x.folder+' › ':'')}${esc(x.name)}</option>`).join('');
-  propToProps(fo.to?.prop); try{ $('propDlg').showModal(); }catch(_){ $('propDlg').setAttribute('open',''); } }
-function propToProps(sel){ const f = $('propToFile').value, ps = f ? (SCHEMAS[f]||[]).map(x=>x.name) : [];
+  const tos = ptrTo(fo); $('propTos').innerHTML = ''; (tos.length ? tos : [{}]).forEach(t=>propToRow(t)); propHints();
+  try{ $('propDlg').showModal(); }catch(_){ $('propDlg').setAttribute('open',''); } }
+/* one "points to" line: which file (this one included) › which property, a count of matches, and ✕ */
+function propToRow(t = {}){ const m = MDS.find(x=>x.key===propFor?.key); if(!m) return; const d = document.createElement('div'); d.className = 'pto2';
+  const files = MDS.filter(x=>x.key!=='_folders').sort((a,b)=>(b.key===m.key)-(a.key===m.key) || a.name.localeCompare(b.name));
+  d.innerHTML = `<select class="select mini" data-ptf aria-label="Which file"><option value="">Nothing</option>${files.map(x=>`<option value="md:${esc(x.key)}" ${'md:'+x.key===t.file?'selected':''}>${x.key===m.key?`${esc(x.name)} (this file)`:`${esc(x.folder?x.folder+' › ':'')}${esc(x.name)}`}</option>`).join('')}</select><span class="hintx">›</span><select class="select mini" data-ptp aria-label="Which property"></select><button class="px" type="button" data-ptx title="Remove this place">✕</button><span class="hintx" data-pth></span>`;
+  $('propTos').appendChild(d); propToProps(d, t.prop); }
+function propToProps(d, sel){ const f = d.querySelector('[data-ptf]').value, ps = f ? (SCHEMAS[f]||[]).map(x=>x.name) : [];
   const pick = sel ?? (ps.includes('idTag') ? 'idTag' : ps.includes('title') ? 'title' : ps[0] || '');
-  $('propToProp').innerHTML = f ? ps.map(n=>`<option value="${esc(n)}" ${n===pick?'selected':''}>${esc(n)}</option>`).join('') + `<option value="__name" ${pick==='__name'?'selected':''}>(the note's name)</option>` : '';
-  $('propToProp').disabled = !f; propHint(); }
-function propHint(){ const f = $('propToFile').value, q = $('propToProp').value; if(!f || !propFor){ $('propToHint').textContent = ''; return; }
-  const m = MDS.find(x=>x.key===propFor.key), rows = m ? lvRows(parseMd(m.text||''), m) : [], tr = liveRows(f, true)||[];
-  const hits = rows.filter(r=>ptrMatch(r.get(propFor.k), tr, q).length).length;
-  $('propToHint').textContent = `${hits} of ${rows.length} of this file's notes match a note there.`; }
-$('propToFile').addEventListener('change', ()=>propToProps()); $('propToProp').addEventListener('change', propHint);
+  const s = d.querySelector('[data-ptp]'); s.innerHTML = f ? ps.map(n=>`<option value="${esc(n)}" ${n===pick?'selected':''}>${esc(n)}</option>`).join('') + `<option value="__name" ${pick==='__name'?'selected':''}>(the note's name)</option>` : '';
+  s.disabled = !f; propHints(); }
+function propHints(){ if(!propFor) return; const m = MDS.find(x=>x.key===propFor.key), rows = m ? lvRows(parseMd(m.text||''), m) : [];
+  $('propTos').querySelectorAll('.pto2').forEach(d=>{ const f = d.querySelector('[data-ptf]').value, q = d.querySelector('[data-ptp]').value, h = d.querySelector('[data-pth]');
+    if(!f){ h.textContent = ''; return; } const tr = liveRows(f, true)||[];
+    const hits = rows.filter(r=>ptrMatch(r.get(propFor.k), tr, q, {src:'md:'+m.key, r:r.r}).length).length;
+    h.textContent = `${hits} of ${rows.length} match`; }); }
+$('propTos').addEventListener('change', e=>{ const d = e.target.closest('.pto2'); if(!d) return; if(e.target.matches('[data-ptf]')) propToProps(d); else propHints(); });
+$('propTos').addEventListener('click', e=>{ if(!e.target.matches('[data-ptx]')) return; e.target.closest('.pto2').remove(); if(!$('propTos').children.length) propToRow(); propHints(); });
+$('propToAdd').addEventListener('click', ()=>propToRow());
 $('propCancel').addEventListener('click', ()=>$('propDlg').close());
 $('propSave').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key===propFor?.key); if(!m) return; const k = propFor.k;
-  const fields = {...(m.src?.fields||{})}, o = {...(fields[k]||{})}, t = $('propType').value, n = $('propNote').value.trim(), f = $('propToFile').value, q = $('propToProp').value;
-  if(t) o.type = t; else delete o.type; if(n) o.note = n; else delete o.note; if(f && q) o.to = {file:f, prop:q}; else delete o.to;
+  const fields = {...(m.src?.fields||{})}, o = {...(fields[k]||{})}, t = $('propType').value, n = $('propNote').value.trim();
+  const tos = []; $('propTos').querySelectorAll('.pto2').forEach(d=>{ const f = d.querySelector('[data-ptf]').value, q = d.querySelector('[data-ptp]').value; if(f && q && !tos.some(x=>x.file===f && x.prop===q)) tos.push({file:f, prop:q}); });
+  if(t) o.type = t; else delete o.type; if(n) o.note = n; else delete o.note;
+  if(tos.length) o.to = tos[0]; else delete o.to; if(tos.length > 1) o.more = tos.slice(1); else delete o.more;
   if(Object.keys(o).length) fields[k] = o; else delete fields[k];
-  await saveMd({...m, src:{...(m.src||{}), fields}}); $('propDlg').close(); filesKeep(); status(o.to ? `${k} points to ${srcLabel(o.to.file)} › ${o.to.prop==='__name'?'its name':o.to.prop}.` : `Saved ${k}.`); });
+  await saveMd({...m, src:{...(m.src||{}), fields}}); $('propDlg').close(); filesKeep(); status(tos.length ? `${k} points to ${tos.map(x=>x.file==='md:'+m.key?`this file › ${x.prop==='__name'?'name':x.prop}`:ptrLabel(x)).join(', ')}.` : `Saved ${k}.`); });
 $('filesPane').addEventListener('click', e=>{ const b = e.target.closest?.('[data-pedit]'); if(b){ e.stopPropagation(); openPropDlg(b.dataset.pedit); } }, true);
 /* Pointers. A value can hold several items ("[[A]], [[B]]" or "atelier, obsidian-plugins"); each is compared by its plain name
    (links lose their path and alias, tags their #). ptrMatch gives the rows of the other file that a value points at. */
 const ptrItems = v => (String(v??'').match(/\[\[[^\]]+\]\]|[^,\n]+/g)||[]).map(x=>pmSlug(pmNm(mdUnq(x.trim())).replace(/^#/,''))).filter(Boolean);
 const ptrVal = (r, q) => q==='__name' ? r.name : r.get(q);
-function ptrMatch(v, rows, q){ const want = new Set(ptrItems(v)); if(!want.size) return []; return (rows||[]).filter(r=>ptrItems(ptrVal(r, q)).some(x=>want.has(x))); }
-const ptrsOf = from => (SCHEMAS[from]||[]).filter(f=>f.to?.file);
+function ptrMatch(v, rows, q, me){ const want = new Set(ptrItems(v)); if(!want.size) return []; return (rows||[]).filter(r=>!(me && r.src===me.src && r.r===me.r) && ptrItems(ptrVal(r, q)).some(x=>want.has(x))); }
+/* a property can point to several places (f.to first, then f.more); ptrTo lists them, ptrMatchAll matches across all of them */
+const ptrTo = f => [f?.to, ...(f?.more||[])].filter(t=>t?.file);
+function ptrMatchAll(v, f, me){ const out = []; ptrTo(f).forEach(t=>ptrMatch(v, liveRows(t.file, true), t.prop, me).forEach(r=>{ if(!out.includes(r)) out.push(r); })); return out; }
+const ptrLabel = t => `${(mdOfSrc(t.file)?.name)||t.file} › ${t.prop==='__name'?'name':t.prop}`;
+const ptrsOf = from => (SCHEMAS[from]||[]).filter(f=>ptrTo(f).length);
 /* the rows of a file that belong to the project it's working on, following pointers (null: the file has nothing to do with projects) */
 function tiedRows(from, seen = new Set()){ if(seen.has(from)) return null; seen.add(from);
   const rows = liveRows(from, true); if(!rows?.length) return null; const pn = pmSlug(workOn);
   if(rows.some(isPmProjRow)) return rows.filter(r=>pmSlug(r.get('title') || r.name)===pn);
   const ps = ptrsOf(from);
-  for(const f of ps){ const there = tiedRows(f.to.file, new Set(seen)); if(!there) continue; return rows.filter(r=>ptrMatch(r.get(f.name), there, f.to.prop).length); }
+  for(const f of ps){ const hits = ptrTo(f).map(t=>[t, tiedRows(t.file, new Set(seen))]).filter(([,there])=>there); if(!hits.length) continue;
+    return rows.filter(r=>hits.some(([t, there])=>ptrMatch(r.get(f.name), there, t.prop, {src:from, r:r.r}).length)); }
   return null; }
 function filesKeep(){ const d = {t:$('mdText')?.value, n:$('mdName')?.value, k:mdSel}; renderFiles(); if(mdSel===d.k){ if(d.t!=null && $('mdText')) $('mdText').value = d.t; if(d.n!=null && $('mdName')) $('mdName').value = d.n; } if(typeof obsPaint==='function') obsPaint(); }
 let ptFocus = null;   // [row, column] to focus after the table redraws
