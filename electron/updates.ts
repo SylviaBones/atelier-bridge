@@ -23,7 +23,7 @@ export function initUpdates(win: BrowserWindow, configFile: string) {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
   autoUpdater.on("update-available", (i) => tell(`Downloading version ${i.version}…`));
-  autoUpdater.on("update-not-available", () => tell("You have the newest version."));
+  autoUpdater.on("update-not-available", () => tell(`You have the newest version (${app.getVersion()}).`));
   autoUpdater.on("error", () => tell("Couldn't reach GitHub to check for updates."));
   autoUpdater.on("update-downloaded", async (i) => {
     tell(`Version ${i.version} is ready. It installs when you close the app.`);
