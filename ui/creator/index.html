@@ -749,6 +749,8 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 /* Tabs across the top; the workshops live in full-page tabs */
 .tabbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;border-bottom:1px solid var(--line);margin-top:-4px}
 .tabs{display:flex;flex-wrap:wrap;gap:2px}
+/* Skills stand apart from dashboards and projects: no dashboard tools, no project picker */
+#app.t-skills .titlerow .bar,#app.t-skills .backrow,#app.t-skills .projpick,#app.t-skills #titleStar{visibility:hidden}
 .tab.popout{padding:8px 10px;font-family:inherit}.tab.popout:hover{color:var(--gold)}
 .tab{background:none;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;padding:8px 16px;color:var(--muted);font-family:var(--display);letter-spacing:.05em;font-size:.98rem;margin-bottom:-1px;display:inline-flex;align-items:center;gap:7px}
 .tab .svg{width:16px;height:16px}
@@ -1146,7 +1148,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
   <dialog class="note" id="projDlg" aria-labelledby="projTitle">
     <h3 id="projTitle">Project</h3>
     <label class="trowp">Name <input class="input" id="projName" maxlength="50" autocomplete="off"></label>
-    <label class="trowp"><input type="checkbox" id="projSkills"> Has a skill tree (turns on the Skills tab)</label>
+    <label class="trowp" hidden><input type="checkbox" id="projSkills"> Has a skill tree</label>
     <div class="projdash" id="projDash"></div>
     <p class="hintx" id="projHint" style="min-height:1.2em;margin:6px 0 0"></p>
     <div class="row"><button class="btn small danger" id="projDel" type="button">Delete project</button><span class="end"><button class="btn small" id="projCancel" type="button">Cancel</button><button class="btn small gold" id="projOk" type="button">Save</button></span></div>
@@ -2921,7 +2923,6 @@ function openSaved(v, push){
   const k = layoutProject(saved[v]);
   if(k!==curProject && projOf(k)){ curProject = k; try{ localStorage.setItem('atelier-project', k); }catch(_){} }
   load(saved[v]);
-  if(curTab==='skills' && !curProj().skills) setTab('creator');
   renderTabs(); renderPicker(); if(curTab==='files') renderFiles(); if(curTab==='conns'){ renderBay(); drawCables(); }
   backState(); return true;
 }
@@ -3497,7 +3498,7 @@ document.addEventListener('fullscreenchange',()=>{ const on=!!document.fullscree
 function renderPicker(){
   renderPager();
   const names = Object.keys(saved).filter(n=>inProject(saved[n])).sort(), cur = openName;
-  $('layoutTitle').textContent = cur || 'Untitled layout';
+  $('layoutTitle').textContent = (()=>{ try{ return curTab==='skills'; }catch(_){ return false; } })() ? 'Skills' : cur || 'Untitled layout';
   $('titleStar').hidden = !(cur && saved[cur]?.starred);
   renderProjMenu();
   const st = !!(cur && saved[cur]?.starred);
@@ -6051,7 +6052,6 @@ function switchProject(k){
   curProject = k; try{ localStorage.setItem('atelier-project', k); }catch(_){}
   const L = savedList(), pick = L.find(d=>d.starred) || L[0];
   if(pick) load(pick); else { widgets = []; openName = null; layoutKind = 'dashboard'; selUid = null; selBlock = null; render(); resetHistory(); }
-  if(curTab==='skills' && !curProj().skills) setTab('creator');
   renderTabs(); renderPicker(); if(curTab==='files') renderFiles(); if(curTab==='conns'){ renderBay(); drawCables(); }
   status(`Project: ${curProj().name}.${pick?` Opened “${pick.name}”.`:' No dashboards yet. Use ＋ New dashboard.'}`);
 }
@@ -6153,15 +6153,15 @@ TABS.forEach(t=>{ if(t.dlg) $('panes').appendChild($(t.dlg)); });
 $('panes').appendChild($('filesPane'));
 function renderTabs(){
   const p = curProj();
-  $('tabs').innerHTML = TABS.map(t=>{ const off = t.id==='skills' && !p.skills;
+  $('tabs').innerHTML = TABS.map(t=>{ const off = false;
     return `<button class="tab" role="tab" type="button" data-tab="${t.id}" aria-selected="${t.id===curTab}" ${off?`disabled title="${esc(p.name)} has no skill tree. Turn it on in the project settings (pencil on the right)."`:''}>${ICON[t.icon]?ic(t.icon):''}${t.label}</button>`; }).join('') + (IN_BRIDGE ? `<button class="tab popout" type="button" id="popBtn" title="Open this tab in its own window" aria-label="Open this tab in its own window">⧉</button>` : '');
   renderProjMenu();
-  $('app').classList.toggle('t-creator', curTab==='creator');
+  $('app').classList.toggle('t-creator', curTab==='creator'); $('app').classList.toggle('t-skills', curTab==='skills');
+  $('layoutTitle').textContent = curTab==='skills' ? 'Skills' : openName || 'Untitled layout';
   if(POP_TAB){ const t = TABS.find(x=>x.id===curTab); document.title = `Atelier – ${t?.label||'Creator'}`; }
 }
 function setTab(id, arg){
   const t = TABS.find(x=>x.id===id); if(!t) return;
-  if(id==='skills' && !curProj().skills){ status(`${curProj().name} has no skill tree. Turn it on in the project settings.`); return; }
   tabSwitching = true;
   TABS.forEach(x=>{ if(x.dlg && x.id!==id && $(x.dlg).open) $(x.dlg).close(); if(x.pane) $(x.pane).hidden = x.id!==id; });
   tabSwitching = false;
