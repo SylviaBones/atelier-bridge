@@ -721,7 +721,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .fmeta{min-width:0}
 .ft{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
 .fs{font-size:.75rem;color:var(--muted)}
-.tile>.fpart{padding-left:0;padding-right:0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
+.tile>.fpart{padding-left:0;padding-right:0}.ficon{color:var(--gold);padding:4px 10px;display:flex;align-items:center}.ficon .svg{width:20px;height:20px}.tile>.ficon{padding:2px 0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
 .ftext{padding:4px 10px;font-size:.8rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ftags{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 6px;min-width:0}.ftags .chip{font-size:.7rem;padding:1px 8px}.ftags>[data-f]{font-size:.75rem;color:var(--violet)}
 .fbody+.fbody{padding-top:2px}
@@ -1494,7 +1494,7 @@ const partVars = b => (!PARTS[b.kind] || b.kind==='files') ? '' : (b.parts ? par
 const PART_OF = {tiles:{title:'tt',value:'tv',note:'tn'}, files:{title:'fbody',sub:'fbody',type:'ffoot',date:'ffoot'}, level:{text:'lt',note:'ln'}};
 /* ---------- File cards made of adjustable bits: b.fparts = [{key, kind, label, noIcon}] (absent = the three classic bits) ---------- */
 const FPARTS_DEF = [{key:'thumb',kind:'thumb',label:'Picture'},{key:'fbody',kind:'title',label:'Name'},{key:'ffoot',kind:'meta',label:'Type and date'}];
-const FKINDS = {thumb:'Picture', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Tags'};
+const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips'};
 const fpartsOf = b => (b.fparts || FPARTS_DEF.filter(p=>!(b.hide||[]).includes(p.key)));
 const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta') ? [p.key, p.key+'2'] : [p.key];
 // Stat tiles / Cards can take extra bits too (Sylvia, 2026-12-11): b.xparts = [{key, kind, label}], same kinds as file boxes
@@ -1515,6 +1515,7 @@ function fillPart(f, p){   // random sample content for one bit of one card
   if(p.kind==='title'){ f[a] = pick(R_TITLES); f[c] = pick(R_SUBS); }
   else if(p.kind==='meta'){ f[a] = [pick(R_TAGS), pick(R_TAGS)].join(' · '); f[c] = Math.random()<.5 ? rDate() : `${1+Math.floor(Math.random()*4)} files`; }
   else if(p.kind==='text') f[a] = pick(R_TEXT);
+  else if(p.kind==='icon') f[a] = pick(['star','spark','folder','bookmark','compass','key','paintbrush'].filter(k=>ICON[k]).concat(['star']));
   else if(p.kind==='tags') f[a] = [...new Set([pick(R_TAGS), pick(R_TAGS), pick(R_TAGS)])].slice(0, 1+Math.floor(Math.random()*3)).join(', ');
 }
 function randomizeCards(b){
@@ -1527,6 +1528,7 @@ function fpartHTML(b, p, f, fi, i){
   if(p.kind==='thumb') return `<div class="thumb fpart t${fi%6}"${f.pic ? st.replace('style="', `style="background:center/cover no-repeat url('${esc(f.pic)}');`) : st}></div>`;
   if(p.kind==='title') return `<div class="fbody fpart"${st}>${p.noIcon?'':`<span class="fico">${ic('file')}</span>`}<div class="fmeta"><div class="ft" ${ed('items.'+fi+'.'+a,'title')}>${esc(f[a]??'')}</div><div class="fs" ${ed('items.'+fi+'.'+c,'subtitle')}>${esc(f[c]??'')}</div></div></div>`;
   if(p.kind==='meta') return `<div class="ffoot fpart"${st}><span ${ed('items.'+fi+'.'+a,'detail')}>${esc(f[a]??'')}</span><span ${ed('items.'+fi+'.'+c,'detail')}>${esc(f[c]??'')}</span></div>`;
+  if(p.kind==='icon') return `<div class="ficon fpart"${st}>${ic(f[a]||'star')}</div>`;
   if(p.kind==='text') return `<div class="ftext fpart"${st}><span ${ed('items.'+fi+'.'+a,'text')}>${esc(f[a]??'')}</span></div>`;
   if(p.kind==='tags') return `<div class="ftags fpart"${st}>${editing ? `<span ${ed('items.'+fi+'.'+a,'tags, comma separated')}>${esc(f[a]??'')}</span>` : String(f[a]||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`;
   return '';
@@ -2680,6 +2682,9 @@ function menuTree(){
         ...ord.map((k,i)=>({id:'p-'+k, label:`${i+1}. ${name[k]}`, kids:[
           isF && {id:'pname', label:'Name', input:'text', value:name[k], set:v=>{ v=v.trim(); if(!v) return; b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, label:v}:{...p}); delete b.hide; }},
           isF && fp(k)?.kind==='title' && {id:'picon', label:'Icon', choices:[['','Show'],['off','Hide']], cur:fp(k).noIcon?'off':'', set:v=>{ b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, noIcon:!!v||undefined}:{...p}); delete b.hide; }},
+          ...(()=>{ const ip = [...(isF ? fpartsOf(b) : xpartsOf(b))].find(p=>p.key===k && p.kind==='icon'); if(!ip) return [];
+            return [{id:'piall', label:'Same icon on every card', grid:['',...PICKABLE], cur:'', set:v=>{ b.items.forEach(t=>{ t[k] = v||'star'; }); }},
+              {id:'pieach', label:'Icon per card', kids:b.items.map((t,ti)=>({id:'c'+ti, label:`Card ${ti+1} · ${bitText(b,t)||''}`, grid:['',...PICKABLE], cur:t[k]||'', set:v=>{ t[k] = v||'star'; }}))}]; })(),
           {id:'pw', label:'Width', choices:PW_CHOICES, cur:b.pw?.[k]||'', set:v=>setPw(k, v)},
           b.kind==='level' && k!=='xp' && {id:'pz', label:'Size', choices:[['','Default'],['xs','Tiny'],['s','Small'],['m','Medium'],['l','Large'],['xl','Huge'],['xxl','Giant']], cur:b.pst?.[k]?.size||'', set:v=>setPst(k,'size',v)},
           b.kind==='level' && k!=='xp' && {id:'pc', label:'Colour', choices:COLORS.map(([v,l])=>[v,v?l:'Default']), swatch:Object.fromEntries(COLORS.map(c=>[c[0],c[2]])), cur:b.pst?.[k]?.color||'', set:v=>setPst(k,'color',v)},
