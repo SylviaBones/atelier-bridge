@@ -1624,7 +1624,7 @@ function blockHTML(b,bi,cols){
     case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
-        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
+        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
     case 'chips': inner = `<div class="chips">${b.items.map((c,ci)=>{ const chip = `<span class="chip" ${ed('items.'+ci,'tag')}>${esc(c)}</span>`; return editing ? `<span class="bitw">${bitGrip(ci,'chip')}${chip}</span>` : chip; }).join('')}</div>`; break;
     case 'list': inner = b.items.map((c,ci)=>lineHTML(c,ci)).join(''); break;
     case 'divider': inner = oo ? `<div class="orn-div${oo.tint?' t':''}" style="${ornStyle(oo)}"></div>` : ''; break;
@@ -2685,7 +2685,7 @@ function menuTree(){
       const setPst = (k, key, v) => all.forEach(t=>{ if(t.kind!==b.kind) return; t.pst = JSON.parse(JSON.stringify(t.pst||{})); const o = t.pst[k] = t.pst[k]||{}; if(v) o[key]=v; else delete o[key]; if(!Object.keys(o).length) delete t.pst[k]; if(!Object.keys(t.pst).length) delete t.pst; });
       const setPw = (k, v) => all.forEach(t=>{ if(t.kind!==b.kind) return; t.pw = {...(t.pw||{})}; if(v) t.pw[k]=v; else delete t.pw[k]; if(!Object.keys(t.pw).length) delete t.pw; });
       const unit = b.kind==='level' ? 'bar' : 'card';
-      const gone = isF ? [] : (PARTS[b.kind]||[]).filter(([k])=>(b.hide||[]).includes(k));
+      const gone = isF ? [] : partList(b).filter(([k])=>(b.hide||[]).includes(k));
       partsNode = ({id:'parts', label:'Arrange bits', kids:[
         ...ord.map((k,i)=>({id:'p-'+k, label:`${i+1}. ${name[k]}`, kids:[
           isF && {id:'pname', label:'Name', input:'text', value:name[k], set:v=>{ v=v.trim(); if(!v) return; b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, label:v}:{...p}); delete b.hide; }},
@@ -4979,6 +4979,7 @@ document.addEventListener('focusin',e=>{ const f = e.target.closest?.('#canvas .
 function bitTarget(){
   const w = selW(); if(!w) return null;
   if(lineSel && lineSel.idx.length && w.blocks[lineSel.bi]){ const b = w.blocks[lineSel.bi], n = lineSel.idx.length; return {kind:'picked', b, label:`${n} picked ${unitOf(b)}${n>1?'s':''}`}; }
+  if(partSel && partSel.uid===selUid && w.blocks[partSel.bi]){ const b = w.blocks[partSel.bi]; const nm = Object.fromEntries(partList(b))[partSel.k]; if(nm) return {kind:'part', b, part:partSel.k, label:`${nm} in every card`}; }
   if(!lastBit || lastBit.uid!==selUid) return null;
   const b = w.blocks[lastBit.bi]; if(!b) return null;
   const m = /^items\.(\d+)(?:\.(\w+))?$/.exec(lastBit.f);
@@ -4995,7 +4996,8 @@ function deleteBit(){
   if(t.kind==='picked'){ const items = takeLines(); status(`Deleted ${items.length} ${unitOf(t.b)}${items.length>1?'s':''}.`); }
   else if(t.kind==='item'){ itemSplice(t.b, t.k, 1); if(!t.b.items.length) t.b.items.push(t.b.kind==='chips'?'Tag':t.b.kind==='tiles'?{title:'Label',value:'0'}:'New item'); istClean(t.b); lineSel=null; status(`Deleted ${t.label.split(' · ')[0].toLowerCase()}. Undo brings it back.`); }
   else if(t.b.kind==='files'){ removeFpart(t.b, t.part); status(`Removed the ${t.label.toLowerCase()}.`); }
-  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Arrange bits › Add a bit.`); }
+  else if(xpartsOf(t.b).some(p=>p.key===t.part)){ removeXpart(t.b, t.part); partSel = null; status(`Removed the ${t.label.toLowerCase()}.`); }
+  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; partSel = null; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Arrange bits › Add a bit.`); }
   lastBit = null;
 }
 function renderDeleteMenu(){
