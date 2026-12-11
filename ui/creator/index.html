@@ -721,6 +721,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .fmeta{min-width:0}
 .ft{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
 .fs{font-size:.75rem;color:var(--muted)}
+.tile>.fpart{padding-left:0;padding-right:0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
 .ftext{padding:4px 10px;font-size:.8rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ftags{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 6px;min-width:0}.ftags .chip{font-size:.7rem;padding:1px 8px}.ftags>[data-f]{font-size:.75rem;color:var(--violet)}
 .fbody+.fbody{padding-top:2px}
@@ -1496,8 +1497,10 @@ const FPARTS_DEF = [{key:'thumb',kind:'thumb',label:'Picture'},{key:'fbody',kind
 const FKINDS = {thumb:'Picture', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Tags'};
 const fpartsOf = b => (b.fparts || FPARTS_DEF.filter(p=>!(b.hide||[]).includes(p.key)));
 const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta') ? [p.key, p.key+'2'] : [p.key];
-const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : (PARTS[b?.kind]||[]);
-const partOf = (b, field) => b?.kind==='files' ? fpartsOf(b).find(p=>fpFields(p).includes(field))?.key : PART_OF[b?.kind]?.[field];
+// Stat tiles / Cards can take extra bits too (Sylvia, 2026-12-11): b.xparts = [{key, kind, label}], same kinds as file boxes
+const xpartsOf = b => b?.kind==='tiles' ? (b.xparts||[]) : [];
+const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : [...(PARTS[b?.kind]||[]), ...xpartsOf(b).map(p=>[p.key,p.label])];
+const partOf = (b, field) => b?.kind==='files' ? fpartsOf(b).find(p=>fpFields(p).includes(field))?.key : (PART_OF[b?.kind]?.[field] || xpartsOf(b).find(p=>fpFields(p).includes(field))?.key);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const R_TITLES = ['Moodboard for the studio','Call the framer','Seed packet list','Glaze test results','Kiln schedule','Brass lamp ideas','Reading nook sketch','Weekly review','Garden plan','Market stall prices','Bookbinding notes','Ambience playlist','Workbench layout','Solar Guardian parts'];
 const R_SUBS = ['Inbox','Projects/Atelier','Reference','Studio','Garden','Daily','x. Organize/Sync','y. Reference/Media'];
@@ -1534,6 +1537,20 @@ function addFpart(b, kind){
   const n = b.fparts.filter(p=>p.kind===kind).length, p = {key, kind, label: FKINDS[kind] + (n?` ${n+1}`:'')};
   if(kind==='title' && b.fparts.some(x=>x.kind==='title')) p.noIcon = true;
   b.fparts.push(p); b.items.forEach(f=>fillPart(f,p)); return p;
+}
+function addXpart(b, kind){
+  b.xparts = (b.xparts||[]).map(p=>({...p}));
+  const key = 'p' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2,4);
+  const n = b.xparts.filter(p=>p.kind===kind).length, p = {key, kind, label: FKINDS[kind] + (n?` ${n+1}`:'')};
+  if(kind==='title') p.noIcon = true;
+  b.xparts.push(p); b.items.forEach(f=>fillPart(f,p)); return p;
+}
+function removeXpart(b, key){
+  const p = (b.xparts||[]).find(x=>x.key===key); if(!p) return;
+  b.xparts = b.xparts.filter(x=>x.key!==key); if(!b.xparts.length) delete b.xparts;
+  b.items.forEach(f=>fpFields(p).forEach(k=>delete f[k]));
+  if(b.pw){ delete b.pw[key]; if(!Object.keys(b.pw).length) delete b.pw; }
+  if(b.parts) b.parts = b.parts.filter(k=>k!==key);
 }
 function removeFpart(b, key){
   const p = fpartsOf(b).find(x=>x.key===key); if(!p) return;
@@ -1599,7 +1616,7 @@ function blockHTML(b,bi,cols){
     case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
-        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div></div>`).join('')}</div>`; break;
+        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
     case 'chips': inner = `<div class="chips">${b.items.map((c,ci)=>{ const chip = `<span class="chip" ${ed('items.'+ci,'tag')}>${esc(c)}</span>`; return editing ? `<span class="bitw">${bitGrip(ci,'chip')}${chip}</span>` : chip; }).join('')}</div>`; break;
     case 'list': inner = b.items.map((c,ci)=>lineHTML(c,ci)).join(''); break;
     case 'divider': inner = oo ? `<div class="orn-div${oo.tint?' t':''}" style="${ornStyle(oo)}"></div>` : ''; break;
@@ -2670,10 +2687,13 @@ function menuTree(){
           isF && {id:'pfill', label:'New sample content', run:()=>{ b.items.forEach(f=>fillPart(f, fp(k))); status(`New sample content in ${name[k]}.`); }},
           {id:'del', label:'Remove', danger:true, disabled:ord.length<2, run:()=>{
             if(isF) all.forEach(t=>{ if(t.kind==='files') removeFpart(t, k); });
+            else if(xpartsOf(b).some(p=>p.key===k)) all.forEach(t=>{ if(t.kind==='tiles') removeXpart(t, k); });
             else all.forEach(t=>{ if(t.kind===b.kind){ t.hide=[...new Set([...(t.hide||[]),k])]; } });
             status(`Removed ${name[k]} from every ${unit} in this block.`); }},
         ].filter(Boolean)})),
         isF ? {id:'addbit', label:'Add a bit', kids:Object.entries(FKINDS).map(([kk,l])=>({id:'a-'+kk, label:l, run:()=>{ const p = addFpart(b, kk); status(`Added ${p.label} to every card, filled with sample content. Click any of it to change it.`); }}))}
+            : b.kind==='tiles' ? {id:'addbit', label:'Add a bit', kids:[...gone.map(([k,l])=>({id:'a-'+k, label:`${l} (bring back)`, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }})),
+                ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
             : gone.length ? {id:'addbit', label:'Add a bit', kids:gone.map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }}))} : null,
         b.kind!=='level' || true ? {id:'rand', label:'Randomize content', run:()=>{ all.forEach(t=>{ if(t.kind===b.kind) randomizeCards(t); }); status(`New sample content in every ${unit}.`); }} : null,
       ].filter(Boolean)});
@@ -5355,7 +5375,7 @@ const BW_STEPS = [0.25, 1/3, 0.5, 2/3, 0.75, 1];
 const bwStr = f => f>=0.999 ? '' : String(Math.round(f*10000)/10000);
 /* A handle on the right edge of a bit inside a card (icon, label, value, note…), shown while you hover it.
    Dragging snaps its width to ¼ ⅓ ½ ⅔ ¾ or the full row, for every card in the block. */
-const PART_SEL = '.tile>.ti,.tile>.tt,.tile>.tv,.tile>.tn,.k-level>.lt,.k-level>.xp,.k-level>.ln,.filebox>.fpart';
+const PART_SEL = '.tile>.ti,.tile>.tt,.tile>.tv,.tile>.tn,.tile>.fpart,.k-level>.lt,.k-level>.xp,.k-level>.ln,.filebox>.fpart';
 const partKey = el => el.dataset.part || ['ti','tt','tv','tn','lt','xp','ln','thumb','fbody','ffoot'].find(c=>el.classList.contains(c));
 const prz = document.createElement('div'); prz.id = 'partRz'; prz.title = 'Drag to make this bit wider or narrower (every card in the block)'; prz.hidden = true; document.body.appendChild(prz);
 let przFor = null, przDrag = null;
