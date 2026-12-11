@@ -749,6 +749,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 /* Tabs across the top; the workshops live in full-page tabs */
 .tabbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;border-bottom:1px solid var(--line);margin-top:-4px}
 .tabs{display:flex;flex-wrap:wrap;gap:2px}
+.tab.popout{padding:8px 10px;font-family:inherit}.tab.popout:hover{color:var(--gold)}
 .tab{background:none;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;padding:8px 16px;color:var(--muted);font-family:var(--display);letter-spacing:.05em;font-size:.98rem;margin-bottom:-1px;display:inline-flex;align-items:center;gap:7px}
 .tab .svg{width:16px;height:16px}
 .tab:hover:not(:disabled){color:var(--text)}
@@ -773,6 +774,9 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .pm-e:hover{background:var(--violet-deep);color:var(--text)}.pm-e .svg{width:15px;height:15px}
 .lm-d{padding-left:18px}.lm-d .lk{width:1.1em;text-align:center}
 .pm-g .lm-none{padding:4px 10px 6px 18px}
+.lm-pg{padding-left:18px}.lm-pg .lk{width:1.1em;text-align:center}.lm-pg .pc{margin-left:auto;color:var(--muted);font-size:.75rem}
+.lm-i.lm-f{padding-left:36px;font-size:.92em}.lm-f .fk{color:var(--muted);font-size:.72rem;margin-left:6px}
+#formPick{margin-top:10px;display:flex;flex-direction:column;gap:6px}#formPick label{display:flex;gap:6px;align-items:center}#formPick .input,#formPick .select{flex:1}
 .pm-foot{border-top:1px solid var(--line);padding-top:2px}.pm-foot .lm-new{border-bottom:0!important;border-radius:6px!important;margin:0}
 .tpick .tlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60vw,600px)}
 .projpick .ib{width:30px;height:30px}
@@ -1110,7 +1114,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
       <button class="ib" id="clearBtn" aria-label="Clear the canvas" title="Clear the canvas"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4L14 6l6 6-9 9Z"/><path d="M11 21h9M9 11l6 6"/></svg></button>
       </div>
     </div>
-    <div class="backrow"><button class="backbtn" id="backBtn" type="button" disabled title="Back (opens the dashboard you came from)" aria-label="Back"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Back</button><span class="pager" aria-label="Flip through saved layouts"><button class="ib" id="pagePrev" aria-label="Previous saved layout" title="Previous saved layout">‹</button><span id="pageCount" class="pagecount">0 saved</span><button class="ib" id="pageNext" aria-label="Next saved layout" title="Next saved layout">›</button></span></div>
+    <div class="backrow"><button class="backbtn" id="backBtn" type="button" disabled title="Back (opens the dashboard you came from)" aria-label="Back"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>Back</button><span class="pager" aria-label="Flip through the forms of this page"><button class="ib" id="pagePrev" aria-label="Previous form of this page" title="Previous form of this page">‹</button><span id="pageCount" class="pagecount">0 saved</span><button class="ib" id="pageNext" aria-label="Next form of this page" title="Next form of this page">›</button></span></div>
   </header>
   <nav class="tabbar" id="tabbar" aria-label="Creator sections">
     <div class="tabs" role="tablist" id="tabs"></div>
@@ -1283,6 +1287,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
     <h3 id="nameTitle">Name this layout</h3>
     <input class="input" id="nameInput" style="width:100%" aria-labelledby="nameTitle" autocomplete="off">
     <div class="kindpick" id="kindPick" hidden role="radiogroup" aria-label="Type"></div>
+    <div id="formPick" hidden></div>
     <p class="hintx" id="nameHint" style="margin:8px 0 0;min-height:1.2em"></p>
     <div class="row"><span class="end"><button class="btn small" id="nameCancel" type="button">Cancel</button><button class="btn small gold" id="nameOk" type="button">Save</button></span></div>
   </dialog>
@@ -1854,8 +1859,20 @@ function askName(mode){
   $('nameInput').value = mode==='rename' ? openName : mode==='saveas' && openName ? `${openName} copy` : '';
   $('nameHint').textContent = '';
   $('kindPick').hidden = mode!=='new'; if(mode==='new'){ newKind = 'dashboard'; paintKinds(); }
+  paintFormPick(mode);
   try{ $('nameDlg').showModal(); }catch(_){ $('nameDlg').setAttribute('open',''); }
   $('nameInput').focus(); $('nameInput').select();
+}
+function paintFormPick(mode){
+  const fp = $('formPick'), cur = saved[openName];
+  if(!cur || (mode!=='saveas' && mode!=='rename')){ fp.hidden = true; fp.innerHTML = ''; return; }
+  const pg = pageOf(cur);
+  if(mode==='saveas') fp.innerHTML = `<label><input type="radio" name="fpWhere" value="form" checked> A new form of the page “${esc(pg)}” (the arrows step to it)</label><label><input type="radio" name="fpWhere" value="page"> A new page folder of its own</label>`;
+  else { const pages = pagesIn(layoutProject(cur)).map(p=>p.name);
+    fp.innerHTML = `<label><span class="hintx">Page folder</span><input class="input" id="fpPage" list="fpPages" value="${esc(cur.page||'')}" placeholder="Its own (${esc(cur.name)})" autocomplete="off"><datalist id="fpPages">${pages.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist></label>
+      <label><span class="hintx">Kind of form</span><select class="select" id="fpKind"><option value="">None</option>${Object.entries(FORMKINDS).map(([k,v])=>`<option value="${k}" ${cur.fkind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <p class="hintx" style="margin:0">Pick another page folder to make this dashboard one of its forms. Leave it empty to give it a folder of its own.</p>`; }
+  fp.hidden = false;
 }
 async function nameOk(){
   const to = $('nameInput').value.trim();
@@ -1864,7 +1881,25 @@ async function nameOk(){
   $('nameDlg').close();
   if(saved[to] && nameMode==='new'){ $('nameHint').textContent = `There's already a layout called “${to}”. Pick another name.`; return; }
   if(nameMode==='new'){ $('nameDlg').close(); await newLayout(to, newKind); status(`Made the new ${KINDS[newKind].label.toLowerCase()} “${to}”. Add sections from the Section menu.`); return; }
-  if(nameMode==='rename') await doRename(openName, to); else await doSave(to);
+  if(nameMode==='rename'){
+    const pgIn = $('fpPage') ? $('fpPage').value.trim() : null, kd = $('fpKind') ? $('fpKind').value : null;
+    const was = openName; await doRename(was, to); const doc = saved[to]; if(!doc) return;
+    if(pgIn!==null){ const tgt = pgIn && pgIn!==to ? pgIn : '';
+      if(tgt !== (doc.page && doc.page!==to ? doc.page : '')){
+        if(tgt){ const sib = Object.values(saved).filter(x=>x!==doc && layoutProject(x)===layoutProject(doc) && pageOf(x)===tgt); doc.page = tgt; doc.fi = Math.max(-1, ...sib.map(x=>x.fi||0)) + 1; }
+        else { delete doc.page; delete doc.fi; } }
+      if(kd) doc.fkind = kd; else delete doc.fkind;
+      await saveMeta(to); renderPicker();
+      status(doc.page ? `“${to}” is now in the page folder “${doc.page}” (form ${formsOf(doc).indexOf(doc)+1} of ${formsOf(doc).length}).` : `“${to}” has a page folder of its own.`); }
+    return; }
+  if(nameMode==='saveas' && openName && saved[openName]){
+    const where = document.querySelector('input[name="fpWhere"]:checked')?.value || 'form', cur = saved[openName];
+    if(where==='form'){ const pg = pageOf(cur);
+      if(!cur.page){ cur.page = pg; await saveMeta(cur.name); }
+      nextMeta = {page:pg, fi:Math.max(...formsOf(cur).map(x=>x.fi||0)) + 1}; }
+  }
+  await doSave(to);
+  if(nameMode==='saveas' && saved[to]?.page) status(`Saved “${to}” as form ${formsOf(saved[to]).indexOf(saved[to])+1} of the page “${saved[to].page}”. Use ‹ › to step between its forms.`);
 }
 $('nameOk').addEventListener('click', nameOk);
 $('kindPick').addEventListener('click', e=>{ const b = e.target.closest('[data-kind]'); if(!b) return; newKind = b.dataset.kind; paintKinds(); $('nameInput').focus(); });
@@ -1877,6 +1912,7 @@ $('renameBtn').addEventListener('click',()=>{
 async function doRename(from, to){
   if(to===from) return;
   const doc = {...clone(saved[from]), name:to, updatedAt:new Date().toISOString()};
+  if(!doc.page && Object.values(saved).some(x=>x.name!==from && x.page===from && layoutProject(x)===layoutProject(doc))) doc.page = from;
   try{
     if(col){
       await col.doc(slug(to)).set(doc);
@@ -2966,20 +3002,35 @@ document.addEventListener('pointerdown',e=>{ if(flyPath.length && !e.target.clos
 addEventListener('resize',()=>{ if(flyPath.length) renderFly(); });
 
 /* Saved layouts as pages you can flip through, newest first */
+/* Page folders: a project holds page folders, a page folder holds forms (other screens, stages, layouts or themes
+   of the same page). doc.page = folder name (absent = its own name), doc.fi = order in the folder, doc.fkind = kind.
+   The ‹ › arrows step through the forms of the open page. */
 let pageIdx = -1;
-const savedList = () => Object.values(saved).filter(inProject).sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+const FORMKINDS = {screen:'Screen', stage:'Stage', layout:'Layout', theme:'Theme'};
+const pageOf = l => l?.page || l?.name;
+const formSort = (a,b) => (a.fi||0)-(b.fi||0) || String(a.name).localeCompare(String(b.name));
+const formsOf = l => l ? Object.values(saved).filter(x=>layoutProject(x)===layoutProject(l) && pageOf(x)===pageOf(l)).sort(formSort) : [];
+const pagesIn = key => { const m = new Map(); Object.values(saved).filter(x=>layoutProject(x)===key).forEach(x=>{ const p = pageOf(x); if(!m.has(p)) m.set(p, []); m.get(p).push(x); });
+  return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name, L])=>({name, forms:L.sort(formSort)})); };
+const savedList = () => formsOf(saved[openName]);
 function renderPager(){
   const L = savedList(), cur = openName;
   const at = L.findIndex(l=>l.name===cur); if(at>=0) pageIdx = at;
-  $('pageCount').textContent = L.length ? `${at>=0?at+1:'–'} of ${L.length}` : '0 saved';
-  $('pagePrev').disabled = $('pageNext').disabled = !L.length;
+  $('pageCount').textContent = L.length ? `${at>=0?at+1:'–'} of ${L.length}` : '–';
+  $('pageCount').title = L.length ? `Forms of the page “${pageOf(saved[cur])}”` : 'Save this dashboard to start a page';
+  $('pagePrev').disabled = $('pageNext').disabled = L.length<2;
 }
 function flip(d){
-  const L = savedList(); if(!L.length){ status('No saved layouts yet. Save one to flip through it here.'); return; }
+  const L = savedList();
+  if(L.length<2){ status(L.length ? `“${pageOf(saved[openName])}” has one form. Duplicate it (Save as new) to add another form of this page.` : 'Save this dashboard first.'); return; }
   const cur = L.findIndex(l=>l.name===openName);
   pageIdx = cur<0 ? (d>0?0:L.length-1) : (cur+d+L.length)%L.length;
-  load(L[pageIdx]); renderPicker(); status('');
+  load(L[pageIdx]); renderPicker();
+  const f = L[pageIdx]; status(`Form ${pageIdx+1} of ${L.length}: “${f.name}”${f.fkind&&FORMKINDS[f.fkind]?` (${FORMKINDS[f.fkind]})`:''}.`);
 }
+let nextMeta = null;   // page folder for the next new save (Save as new › a new form of this page)
+async function saveMeta(name){ const doc = saved[name]; if(!doc) return;
+  try{ if(col) await col.doc(slug(name)).set(doc); else localSave(); }catch(err){ status(`Couldn't save “${name}”: ${err?.message||err?.code||'unknown error'}.`); } }
 $('pagePrev').addEventListener('click',()=>flip(-1));
 $('pageNext').addEventListener('click',()=>flip(1));
 // how many steps a box can slide before it would touch another box (vgap = space kept between boxes vertically)
@@ -3369,18 +3420,22 @@ function renderProjMenu(){
   try{ if(!PROJECTS || !$('projMenu')) return; }catch(_){ return; }
   const cur = openName, here = curProj();
   $('projBtnName').textContent = here?.name || 'Project'; try{ pnPaint(); }catch(_){}
-  $('projBtnDash').textContent = (cur || 'Untitled') + (cur && saved[cur]?.starred ? ' ★' : '');
+  $('projBtnDash').textContent = (cur && saved[cur] && pageOf(saved[cur])!==cur ? pageOf(saved[cur])+' › ' : '') + (cur || 'Untitled') + (cur && saved[cur]?.starred ? ' ★' : '');
   const dash = n => `<button class="lm-i lm-d" role="option" aria-selected="${n===cur && layoutProject(saved[n])===curProject}" data-open="${esc(n)}">${saved[n].kind && saved[n].kind!=='dashboard' && KINDS[saved[n].kind] ? `<span class="lk" title="${KINDS[saved[n].kind].label}">${KINDS[saved[n].kind].icon}</span>` : '<span class="lk"></span>'}<span class="nm">${esc(n)}</span>${saved[n].starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`;
   $('projMenu').innerHTML = PROJECTS.map(p=>{
     const names = Object.keys(saved).filter(n=>layoutProject(saved[n])===p.key).sort();
+    const pages = pagesIn(p.key);
+    const pageHTML = pg => pg.forms.length===1 && pg.forms[0].name===pg.name ? dash(pg.name)
+      : `<button class="lm-i lm-pg" role="option" data-open="${esc((pg.forms.find(f=>f.name===cur)||pg.forms[0]).name)}" title="Page folder: ${pg.forms.length} form${pg.forms.length>1?'s':''}"><span class="lk">📁</span><span class="nm">${esc(pg.name)}</span><span class="pc">${pg.forms.length}</span></button>`
+        + pg.forms.map((f,i)=>`<button class="lm-i lm-f" role="option" aria-selected="${f.name===cur && layoutProject(f)===curProject}" data-open="${esc(f.name)}"><span class="nm">${i+1}. ${esc(f.name)}</span>${f.fkind&&FORMKINDS[f.fkind]?`<span class="fk">${FORMKINDS[f.fkind]}</span>`:''}${f.starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`).join('');
     return `<div class="pm-g${p.key===curProject?' cur':''}"><div class="pm-h"><button class="lm-i lm-proj" role="option" data-proj="${p.key}" title="Switch to ${esc(p.name)}"><span class="nm">${esc(p.name)}</span>${p.skills?'<span class="pk" title="Has a skill tree">🌳</span>':''}<span class="pc">${names.length}</span></button><button class="pm-e" type="button" data-pedit="${p.key}" title="Project settings" aria-label="Settings for ${esc(p.name)}"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>`
-      + (names.length ? names.map(dash).join('') : '<div class="lm-none">No dashboards yet.</div>') + '</div>';
+      + (pages.length ? pages.map(pageHTML).join('') : '<div class="lm-none">No dashboards yet.</div>') + '</div>';
   }).join('')
   + `<div class="pm-foot"><button class="lm-i lm-new" role="option" data-new="1"><span class="nm">＋ New dashboard in ${esc(here?.name||'this project')}</span></button><button class="lm-i lm-new" role="option" data-newproj="1"><span class="nm">＋ New project…</span></button></div>`;
 }
 function showMenu(on){
   $('projMenu').hidden = !on; $('projBtn').setAttribute('aria-expanded', String(on));
-  if(on){ renderProjMenu(); ($('projMenu').querySelector('.lm-d[aria-selected="true"]') || $('projMenu').querySelector('.pm-g.cur .lm-i') || $('projMenu').querySelector('.lm-i'))?.focus(); }
+  if(on){ renderProjMenu(); ($('projMenu').querySelector('.lm-d[aria-selected="true"],.lm-f[aria-selected="true"]') || $('projMenu').querySelector('.pm-g.cur .lm-i') || $('projMenu').querySelector('.lm-i'))?.focus(); }
 }
 $('projBtn').addEventListener('click',()=>showMenu($('projMenu').hidden));
 $('backBtn').addEventListener('click',()=>{ const v = navStack.pop(); if(v && openSaved(v, false)) status(`Back on “${v}”.`); backState(); });
@@ -4764,6 +4819,7 @@ $('saveAsBtn').addEventListener('click',()=>{
 async function doSave(name, auto){
   const doc = {name, version:5, grid:8, rows:8, exactH:true, theme, ...(workOn?{workOn}:{}), kind:layoutKind, lastSize:forcedSize, project:(saved[name]?.project && projOf(saved[name].project) ? saved[name].project : curProject), sizes:SIZES, widgets:widgets.map(w=>({preset:w.preset,name:w.name,span:w.span,h:w.h||null,x:w.x??null,y:w.y??null,r:w.r||null,style:w.style,note:w.note||null,...(w.stick?{stick:w.stick}:{}),...(w.sp?{sp:w.sp}:{}),...(w.tabs?.length?{tabs:[...w.tabs]}:{}),...(w.tabLook?{tabLook:w.tabLook}:{}), ...(w.tabPos?{tabPos:w.tabPos}:{}), ...(w.inner?{inner:w.inner}:{}), ...(w.scroll?{scroll:true}:{}),...(w.orn?{orn:{...w.orn}}:{}),blocks:clone(w.blocks)})), updatedAt:new Date().toISOString()};
   if(saved[name]?.starred) doc.starred = true;
+  { const m = saved[name] || nextMeta || {}; ['page','fi','fkind'].forEach(k=>{ if(m[k]!=null && m[k]!=='') doc[k] = m[k]; }); nextMeta = null; }
   saved[name]=doc; openName=name; loadedExample=false; shownAt = doc.updatedAt; autoHold = false; renderPicker();
   try{
     if(col){ await col.doc(slug(name)).set(doc); status(auto ? `Autosaved “${name}”.` : `Saved “${name}”.`); }
@@ -5988,14 +6044,22 @@ const TABS = [
   {id:'skills', label:'Skills', icon:'tree', dlg:'skillDlg', open:a=>_openSkillView(a)},
 ];
 let curTab = 'creator', tabSwitching = false;
+/* In the Atelier Bridge app, ⧉ opens the current tab in a window of its own (/creator/?tab=<id>), so two tabs can sit
+   side by side. Both windows use the same saved data and follow each other's saves. */
+const IN_BRIDGE = location.hostname==='localhost' && location.pathname.startsWith('/creator/');
+const POP_TAB = (()=>{ try{ const t = new URLSearchParams(location.search).get('tab'); return TABS.some(x=>x.id===t) ? t : null; }catch(_){ return null; } })();
+function popOut(){ const t = TABS.find(x=>x.id===curTab);
+  const w = window.open(`/creator/?tab=${curTab}`, 'atelier-'+curTab, 'width=1200,height=850');
+  if(w) status(`Opened ${t.label} in its own window. Saves in either window show up in the other.`); else status('The window could not open.'); }
 TABS.forEach(t=>{ if(t.dlg) $('panes').appendChild($(t.dlg)); });
 $('panes').appendChild($('filesPane'));
 function renderTabs(){
   const p = curProj();
   $('tabs').innerHTML = TABS.map(t=>{ const off = t.id==='skills' && !p.skills;
-    return `<button class="tab" role="tab" type="button" data-tab="${t.id}" aria-selected="${t.id===curTab}" ${off?`disabled title="${esc(p.name)} has no skill tree. Turn it on in the project settings (pencil on the right)."`:''}>${ICON[t.icon]?ic(t.icon):''}${t.label}</button>`; }).join('');
+    return `<button class="tab" role="tab" type="button" data-tab="${t.id}" aria-selected="${t.id===curTab}" ${off?`disabled title="${esc(p.name)} has no skill tree. Turn it on in the project settings (pencil on the right)."`:''}>${ICON[t.icon]?ic(t.icon):''}${t.label}</button>`; }).join('') + (IN_BRIDGE ? `<button class="tab popout" type="button" id="popBtn" title="Open this tab in its own window" aria-label="Open this tab in its own window">⧉</button>` : '');
   renderProjMenu();
   $('app').classList.toggle('t-creator', curTab==='creator');
+  if(POP_TAB){ const t = TABS.find(x=>x.id===curTab); document.title = `Atelier – ${t?.label||'Creator'}`; }
 }
 function setTab(id, arg){
   const t = TABS.find(x=>x.id===id); if(!t) return;
@@ -6009,9 +6073,9 @@ function setTab(id, arg){
   if(id==='conns') requestAnimationFrame(drawCables);
   requestAnimationFrame(()=>window.scrollTo({top:0}));
   if(id==='creator') render();
-  try{ localStorage.setItem('atelier-tab', id); }catch(_){}
+  if(!POP_TAB) try{ localStorage.setItem('atelier-tab', id); }catch(_){}
 }
-$('tabs').addEventListener('click', e=>{ const b = e.target.closest('[data-tab]'); if(b && !b.disabled) setTab(b.dataset.tab); });
+$('tabs').addEventListener('click', e=>{ if(e.target.closest('#popBtn')){ popOut(); return; } const b = e.target.closest('[data-tab]'); if(b && !b.disabled) setTab(b.dataset.tab); });
 // Done / Close inside a tab goes back to the Creator
 TABS.forEach(t=>{ if(t.dlg) $(t.dlg).addEventListener('close', ()=>{ if(!tabSwitching && curTab===t.id){ curTab = 'creator'; renderTabs(); render(); } }); });
 // menu entries and buttons that opened the workshops now switch tabs
@@ -6715,6 +6779,6 @@ if(!restoreDraft()) render();
 renderPicker();
 setFonts([]);
 setProjects(null);
-{ let t = 'creator'; try{ t = localStorage.getItem('atelier-tab') || 'creator'; }catch(_){} if(t!=='creator') setTimeout(()=>setTab(t), 0); }
+{ let t = 'creator'; try{ t = POP_TAB || localStorage.getItem('atelier-tab') || 'creator'; }catch(_){} if(t!=='creator') setTimeout(()=>setTab(t), 0); }
 connect();
 </script>

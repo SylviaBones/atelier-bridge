@@ -74,14 +74,34 @@ async function boot(): Promise<void> {
     const r = await dialog.showOpenDialog(win!, { title: "Choose your Obsidian vault folder", properties: ["openDirectory"] });
     return r.canceled ? null : r.filePaths[0];
   });
-  // The page is plain local web content; never let it navigate elsewhere or open windows.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) void shell.openExternal(url);
-    return { action: "deny" };
-  });
-  win.webContents.on("will-navigate", (e, url) => {
-    if (!url.startsWith(`http://localhost:${bridge!.cfg.port}`)) e.preventDefault();
-  });
+  // The page is plain local web content; never let it navigate elsewhere. The only windows it may open are
+  // creator tabs (the ⧉ button, /creator/?tab=...), which get the same rules; web links go to the browser.
+  const home = `http://localhost:${bridge.cfg.port}`;
+  const guard = (wc: Electron.WebContents) => {
+    wc.setWindowOpenHandler(({ url }) => {
+      if (url.startsWith(`${home}/creator/?tab=`))
+        return {
+          action: "allow",
+          overrideBrowserWindowOptions: {
+            width: 1200,
+            height: 850,
+            minWidth: 600,
+            minHeight: 400,
+            icon: path.join(app.getAppPath(), "build", "icon.png"),
+            backgroundColor: "#0c0620",
+            autoHideMenuBar: true,
+            webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+          },
+        };
+      if (/^https?:/.test(url)) void shell.openExternal(url);
+      return { action: "deny" };
+    });
+    wc.on("will-navigate", (e, url) => {
+      if (!url.startsWith(home)) e.preventDefault();
+    });
+    wc.on("did-create-window", (child) => guard(child.webContents));
+  };
+  guard(win.webContents);
   // Updates from GitHub: checked once at start unless "Offline only" is on (see electron/updates.ts).
   const updates = initUpdates(win, configFile);
   ipcMain.handle("app-info", (event) =>
