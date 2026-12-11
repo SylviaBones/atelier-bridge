@@ -44,6 +44,7 @@ export type ClientMsg =
   | { t: "inbox"; entries: Entry[] } // from the phone ("console"), answers request_inbox
   | { t: "sync" } // from the UI
   | { t: "set_preview"; value: boolean } // from the UI
+  | { t: "set_plugin"; on: boolean } // from the UI: let the Obsidian plugin connect, or disconnect it and keep it out
   | { t: "set_vault"; path: string }; // from the UI
 
 // ---- bridge -> client ----
@@ -61,6 +62,7 @@ export interface BridgeStatus {
   phone: boolean;
   phoneName: string;
   plugin: boolean;
+  pluginOff: boolean; // turned off on the Sync page: the plugin is refused until it is turned back on
   projectCount: number;
   syncing: boolean;
   preview: boolean;

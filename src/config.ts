@@ -11,6 +11,8 @@ export interface Config {
   videoFolder: string;
   /** When true the bridge only reports what it would write. Safe default. */
   preview: boolean;
+  /** When true the Obsidian plugin is turned away (the Disconnect button on the Sync page). */
+  pluginOff?: boolean;
 }
 
 const DEFAULTS: Config = {
