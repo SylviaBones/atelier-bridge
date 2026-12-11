@@ -2813,11 +2813,13 @@ function menuTree(){
     K.push({id:'delete', label:many?`Delete ${all.length} blocks`:'Delete block', danger:true, close:true, run:()=>deleteSelectedBlocks()});
     T.push({id:'blockset', icon:'block', label:many?'Blocks':'Block', note:many?`${all.length} selected`:(b.name||def.label), kids:[ADD.block, ...K]});
     const bitG = bitMenu(w, b, many);
+    const addB = partsNode?.kids.find(x=>x.id==='addbit') || null;   // Add a bit sits in the Bit menu itself (Sylvia, 2026-12-11)
+    if(addB) partsNode.kids = partsNode.kids.filter(x=>x!==addB);
     const pSelNode = partsNode && partSel && partSel.uid===w.uid && partSel.bi===selBlock ? partsNode.kids.find(x=>x.id==='p-'+partSel.k) : null;
-    if(pSelNode && bitG){ bitG.kids = [{...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode, ...bitG.kids]; T.push(bitG); }
-    else if(pSelNode) T.push({id:'bit', icon:'gem', label:'Bit', note:pSelNode.label.replace(/^\d+\. /,''), kids:[{...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode]});
-    else if(bitG){ if(partsNode) bitG.kids = [partsNode, ...bitG.kids]; T.push(bitG); }
-    else if(partsNode) T.push({id:'bit', icon:'gem', label:'Bit', note:'Arrange bits', kids:[partsNode]});
+    if(pSelNode && bitG){ bitG.kids = [...(addB?[addB]:[]), {...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(pSelNode) T.push({id:'bit', icon:'gem', label:'Bit', note:pSelNode.label.replace(/^\d+\. /,''), kids:[...(addB?[addB]:[]), {...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode]});
+    else if(bitG){ if(partsNode) bitG.kids = [...(addB?[addB]:[]), partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(partsNode) T.push({id:'bit', icon:'gem', label:'Bit', note:'Arrange bits', kids:[...(addB?[addB]:[]), partsNode]});
   }
   // Accessories: mechanisms that aren't a section, block or bit themselves (scroll bars so far)
   if(w){
@@ -4997,7 +4999,7 @@ function deleteBit(){
   else if(t.kind==='item'){ itemSplice(t.b, t.k, 1); if(!t.b.items.length) t.b.items.push(t.b.kind==='chips'?'Tag':t.b.kind==='tiles'?{title:'Label',value:'0'}:'New item'); istClean(t.b); lineSel=null; status(`Deleted ${t.label.split(' · ')[0].toLowerCase()}. Undo brings it back.`); }
   else if(t.b.kind==='files'){ removeFpart(t.b, t.part); status(`Removed the ${t.label.toLowerCase()}.`); }
   else if(xpartsOf(t.b).some(p=>p.key===t.part)){ removeXpart(t.b, t.part); partSel = null; status(`Removed the ${t.label.toLowerCase()}.`); }
-  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; partSel = null; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Arrange bits › Add a bit.`); }
+  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; partSel = null; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Add a bit.`); }
   lastBit = null;
 }
 function renderDeleteMenu(){
