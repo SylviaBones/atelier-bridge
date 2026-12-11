@@ -995,6 +995,17 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
 .sklegend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.76rem;color:var(--muted);margin-bottom:8px}
 .sklegend span{display:inline-flex;align-items:center;gap:5px}
 .sklegend .lpre{width:18px;border-top:2px dashed var(--gold-dim)}.sklegend .lprj{width:18px;border-top:2px solid color-mix(in srgb,var(--violet) 55%,transparent)}
+.sksvg .ske.cw-uses{stroke:#7fd1c7;stroke-opacity:.55;stroke-width:1.3}
+.sksvg .ske.cw-upgrades{stroke:#f2c94c;stroke-opacity:.7;stroke-width:1.6;stroke-dasharray:6 3}
+.sksvg .ske.cw-amalgamates{stroke:#e98bd0;stroke-opacity:.65;stroke-width:1.4;stroke-dasharray:1.5 3.5;stroke-linecap:round}
+.sksvg .ske.cw-integrates{stroke:#8fd18b;stroke-opacity:.6;stroke-width:3}
+.sksvg .skc rect{fill:color-mix(in srgb,#7fd1c7 20%,var(--hull));stroke:#7fd1c7;stroke-width:1.6}
+.sksvg .skc .lab{fill:#a9e4dc}.sksvg.game .skc rect{fill:#13302d;filter:drop-shadow(0 0 6px #7fd1c788)}
+.sksvg.game .skc .lab{font-family:var(--display);letter-spacing:.06em;stroke:#0b0816;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.sksvg .skc.on rect,.sksvg .skc.drop rect{stroke-width:2.6;stroke:var(--gold)}
+.sklegend .lcw{width:10px;height:9px;border-radius:2px;border:1.5px solid #7fd1c7;background:#7fd1c733}
+.sklegend .lcu{width:18px;border-top:2px solid #7fd1c7}.sklegend .lcg{width:18px;border-top:2px dashed #f2c94c}.sklegend .lca{width:18px;border-top:2px dotted #e98bd0}.sklegend .lci{width:18px;border-top:3px solid #8fd18b}
+.sked .tagid{font-family:ui-monospace,monospace;font-size:.85em}
 .sklegend .lproj{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--violet);background:color-mix(in srgb,var(--violet) 22%,transparent)}
 .skwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;height:min(64vh,700px)}
 .skmap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:rgba(10,8,18,.55);padding:12px;min-height:0;touch-action:none}
@@ -1211,15 +1222,15 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
       <h3 id="skTitle">Skill Tree View</h3>
       <label class="hintx">Shape <select class="select" id="skShape"><option value="branches">Branches</option><option value="stars">Constellation</option></select></label>
       <label class="hintx">Show <select class="select" id="skDomain"></select></label>
-      <label class="hintx"><input type="checkbox" id="skProj"> Projects</label>
+      <label class="hintx"><input type="checkbox" id="skProj"> Projects &amp; coursework</label>
       <label class="hintx">Zoom <select class="select" id="skZoom"><option value="fit">Fit</option><option value="0.6">60%</option><option value="0.8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
       <label class="hintx">Look <select class="select" id="skLook"><option value="game">Game</option><option value="plain">Plain</option></select></label>
       <label class="hintx" title="Drag nodes anywhere and they stay there"><input type="checkbox" id="skFree"> Free layout</label>
       <button class="btn small" id="skTidy" type="button" hidden>Tidy up</button>
       <button class="btn small" id="skNew" type="button">+ New skill</button>
-      <button class="btn small" id="skNewProj" type="button">+ New project</button>
+      <button class="btn small" id="skNewProj" type="button">+ New coursework</button>
     </div>
-    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project</span><span><i class="lprj"></i>used in</span></div>
+    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project (from its tags)</span><span><i class="lprj"></i>tagged</span><span><i class="lcw"></i>coursework</span><span><i class="lcu"></i>uses</span><span><i class="lcg"></i>upgrades</span><span><i class="lca"></i>amalgamates</span><span><i class="lci"></i>integrates</span></div>
     <div class="skctx" id="skCtx" hidden role="menu"></div>
     <div class="skwrap"><div class="skmap" id="skMap"></div><div class="sked" id="skEd"></div></div>
     <div class="skmd" id="skMd" hidden>
@@ -5550,7 +5561,8 @@ const SKILL_SAMPLE_MD = "# Atelier skill tree: practice notes\n\nMock skill and 
    doc "_all" (browser storage when there's no db). Until something is saved, the practice notes below are used. */
 const SK_STATES = [['dormant','Dormant'],['active','Active'],['strengthened','Strengthened'],['resting','Resting (needs a refresh)']];
 const SK_LEVELS = [['','—'],['I','I · Understanding'],['II','II · Integrative Practice'],['III','III · Capability Building']];
-const SK_KNOWN = ['type','name','parent','domain','level','state','xp','projects','prerequisites','planet'];
+const CW_KINDS = [['uses','Uses'],['upgrades','Upgrades'],['amalgamates','Amalgamates'],['integrates','Integrates']];
+const SK_KNOWN = ['type','name','idTag','parent','domain','level','state','xp','projects','prerequisites','planet','uses','upgrades','amalgamates','integrates'];
 let SKILLS = null, skillsCol = null, skSaveT = null;
 const lc = s => String(s||'').trim().toLowerCase();
 const linkName = v => { let s = String(v??'').trim().replace(/^"(.*)"$/,'$1').replace(/^'(.*)'$/,'$1').trim();
@@ -5581,7 +5593,7 @@ function parseFrontmatter(txt){
 function noteToItem(fileName, txt){
   const {fm, body} = parseFrontmatter(txt);
   const type = lc(asArr(fm.type)[0]);
-  if(type!=='skill' && type!=='project') return null;
+  if(type!=='skill' && type!=='project' && type!=='coursework') return null;
   const h = /^\s*#\s+(.+?)\s*$/m.exec(body);
   const name = String(fm.name || (h && h[1]) || fileName || '').replace(/\.md$/i,'').trim(); if(!name) return null;
   const note = (h ? body.replace(h[0], '') : body).trim();
@@ -5589,6 +5601,8 @@ function noteToItem(fileName, txt){
   const it = {name, type, note};
   if(type==='skill') Object.assign(it, {parent: linkName(asArr(fm.parent)[0]||''), domain: String(asArr(fm.domain)[0]||'').trim(), level: String(asArr(fm.level)[0]||'').trim().toUpperCase(),
     state: lc(asArr(fm.state)[0]) || 'dormant', xp: Math.max(0, +asArr(fm.xp)[0] || 0), projects: asArr(fm.projects).map(linkName).filter(Boolean), prerequisites: asArr(fm.prerequisites).map(linkName).filter(Boolean), planet: String(asArr(fm.planet)[0]||'').trim()});
+  if(type==='skill' && String(asArr(fm.idTag)[0]||'').trim()) it.idTag = String(asArr(fm.idTag)[0]).trim();
+  if(type==='coursework') CW_KINDS.forEach(([k])=>{ it[k] = asArr(fm[k]).map(x=>String(x).trim().replace(/^#/,'')).filter(Boolean); });
   if(Object.keys(extra).length) it.extra = extra;
   return it;
 }
@@ -5604,6 +5618,8 @@ const yamlVal = v => { const s = String(v??''); return /^[\[\]{}&*!|>'"%@`#,]|: 
 function itemToMd(s){
   const L = ['---', `type: ${s.type}`];
   const links = (k, xs) => xs && xs.length ? [`${k}:`, ...xs.map(x=>`  - "[[${x}]]"`)] : [`${k}: []`];
+  if(s.type==='skill' && s.idTag) L.push(`idTag: ${yamlVal(s.idTag)}`);
+  if(s.type==='coursework') CW_KINDS.forEach(([k])=>L.push(...((s[k]||[]).length ? [`${k}:`, ...s[k].map(x=>`  - ${yamlVal(x)}`)] : [`${k}: []`])));
   if(s.type==='skill') L.push(s.parent ? `parent: "[[${s.parent}]]"` : 'parent:', `domain: ${yamlVal(s.domain||'')}`, `level: ${s.level||''}`, `state: ${s.state||''}`, `xp: ${s.xp||0}`, ...links('projects', s.projects), ...links('prerequisites', s.prerequisites), `planet: ${yamlVal(s.planet||'')}`);
   Object.entries(s.extra||{}).forEach(([k,v])=>{ if(Array.isArray(v)) L.push(...(v.length ? [`${k}:`, ...v.map(x=>`  - ${yamlVal(x)}`)] : [`${k}: []`])); else L.push(`${k}: ${yamlVal(v)}`); });
   L.push('---', `# ${s.name}`, '');
@@ -5613,12 +5629,27 @@ function itemToMd(s){
 const skillsToMd = list => ['# Atelier skill tree', '', 'Exported from the Dashboard Creator. Each note starts at its own "file" line.', '', ...list.map(s=>`<!-- file: ${s.name}.md -->\n${itemToMd(s)}`)].join('\n');
 const SKILL_SAMPLE = parseMdBundle(SKILL_SAMPLE_MD).items;
 const skillsAll = () => SKILLS || SKILL_SAMPLE;
-const skillsOnly = () => skillsAll().filter(s=>s.type!=='project');
+const skillsOnly = () => skillsAll().filter(s=>s.type!=='project' && s.type!=='coursework');
+/* Skills are read by tags (Sylvia, 2026-12-11). Each skill has an idTag "sk-" + camelCase name (sk-projectManagement),
+   auto from the name until one is typed. A project uses a skill when its tags (any note in Files with a tags property,
+   e.g. TRC › tags) hold that sk- tag; the project shows by its idTag (prj-…). Coursework notes link skills four ways. */
+const camelTag = n => String(n||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').split(/[^A-Za-z0-9]+/).filter(Boolean).map((w,i)=>i ? w[0].toUpperCase()+w.slice(1).toLowerCase() : w.toLowerCase()).join('');
+const skTag = s => s?.idTag || ('sk-' + camelTag(s?.name));
+const skByTag = t => skillsOnly().find(s=>lc(skTag(s))===lc(t));
+const coursesAll = () => skillsAll().filter(s=>s.type==='coursework');
+const tagsIn = v => String(Array.isArray(v) ? v.join(',') : v ?? '').split(/[,\s]+/).map(t=>t.trim().replace(/^#/,'')).filter(Boolean);
+function tagProjects(){ const out = new Map();
+  try{ (MDS||[]).forEach(m=>{ if(!m || m.key==='_folders') return; lvRows(parseMd(m.text||''), m).forEach(r=>{
+    const sk = tagsIn(r.get('tags')).filter(t=>/^sk-/i.test(t)); if(!sk.length) return;
+    const id = String(r.get('idTag')||'').trim(), name = id || r.name; if(!name) return;
+    const p = out.get(lc(name)) || {name, file:m.name, row:r.name, tags:new Set()}; sk.forEach(t=>p.tags.add(lc(t))); out.set(lc(name), p); }); }); }catch(_){}
+  return [...out.values()]; }
+const courseRel = (c, s) => { const t = lc(skTag(s)); const k = CW_KINDS.find(([k])=>(c[k]||[]).some(x=>lc(x)===t)); return k ? k[0] : null; };
 const skillByName = n => skillsAll().find(s=>lc(s.name)===lc(n));
 const skillDomains = () => [...new Set(skillsOnly().map(s=>s.domain).filter(Boolean))].sort();
-const projectNames = () => { const out = []; const add = n => { if(n && !out.some(x=>lc(x)===lc(n))) out.push(n); };
-  skillsAll().filter(s=>s.type==='project').forEach(s=>add(s.name)); skillsOnly().forEach(s=>(s.projects||[]).forEach(add)); return out; };
-const skillsForProject = p => skillsOnly().filter(s=>(s.projects||[]).some(x=>lc(x)===lc(p)));
+const projectNames = () => tagProjects().map(p=>p.name);
+const skillsForProject = p => { const tp = tagProjects().find(x=>lc(x.name)===lc(p)); return tp ? skillsOnly().filter(s=>tp.tags.has(lc(skTag(s)))) : []; };
+const projectsForSkill = s => tagProjects().filter(p=>p.tags.has(lc(skTag(s))));
 function saveSkills(list, quiet){
   SKILLS = list;
   clearTimeout(skSaveT);
@@ -5683,9 +5714,11 @@ function skillSVG(forest, shape, opt={}){
   // projects: beside (Branches) or on an outer ring (Constellation), near the skills that use them
   if(opt.projects){
     const maxD = Math.max(0, ...lay.nodes.map(n=>n.d));
-    projectNames().forEach(p=>{
-      const users = lay.nodes.filter(n=>(n.s.projects||[]).some(x=>lc(x)===lc(p))); if(!users.length && !opt.allProjects) return;
-      const it = skillsAll().find(s=>s.type==='project' && lc(s.name)===lc(p)) || {name:p, type:'project'};
+    const links = [...tagProjects().map(p=>({s: skillsAll().find(x=>x.type==='project' && lc(x.name)===lc(p.name)) || {name:p.name, type:'project'}, rel: n=>p.tags.has(lc(skTag(n.s))) ? 'prj' : null})),
+      ...coursesAll().map(c=>({s:c, rel: n=>{ const k = courseRel(c, n.s); return k ? 'cw-'+k : null; }}))];
+    links.forEach(L=>{
+      const users = lay.nodes.filter(n=>L.rel(n)); if(!users.length && !opt.allProjects) return;
+      const it = L.s; users.rels = users.map(u=>L.rel(u));
       if(shape==='stars'){
         const sx = users.reduce((a,n)=>a+Math.cos(n.ang||0),0), sy = users.reduce((a,n)=>a+Math.sin(n.ang||0),0);
         P.push({s:it, users, ang: users.length ? Math.atan2(sy, sx) : P.length });
@@ -5714,14 +5747,15 @@ function skillSVG(forest, shape, opt={}){
   const lit = (a, b) => game && (a.s.state||'dormant')!=='dormant' && (b.s.state||'dormant')!=='dormant';
   lay.edges.forEach(([a,b])=>{ h += `<path class="ske${lit(a,b)?' lit':''}" d="${curve(a,b)}"/>`; });
   if(opt.prereqs!==false) lay.nodes.forEach(n=>(n.s.prerequisites||[]).forEach(q=>{ const m = byName.get(lc(q)); if(m && m!==n) h += `<path class="ske pre" d="M${m.x},${m.y} Q${(m.x+n.x)/2+(n.y-m.y)*.15},${(m.y+n.y)/2-(n.x-m.x)*.15} ${n.x},${n.y}"/>`; }));
-  P.forEach(p=>p.users.forEach(u=>{ h += `<path class="ske prj" d="M${u.x},${u.y} L${p.x},${p.y}"/>`; }));
+  P.forEach(p=>p.users.forEach((u,i)=>{ h += `<path class="ske ${(p.users.rels||[])[i]||'prj'}" d="M${u.x},${u.y} L${p.x},${p.y}"/>`; }));
   const lab = n => { const r = skR(n.s), t = esc(trunc(n.s.name, maxLab));
     return shape==='stars' ? `<text class="lab" x="0" y="${r+13}" text-anchor="middle">${t}</text>` : `<text class="lab" x="${r+7}" y="4">${t}</text>`; };
   lay.nodes.forEach(n=>{ const r = skR(n.s), on = opt.sel && lc(opt.sel)===lc(n.s.name), lifted = opt.live && lc(opt.live.name)===lc(n.s.name);
     if(game){ h += gameNode(n.s, on, lifted, shape, maxLab).replace('<g class="skn gm', `<g transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})" class="skn gm`); return; }
     h += `<g class="skn sk-${esc(n.s.state||'dormant')}${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(n.s.name)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">${on?`<circle class="halo" r="${r+6}"/>`:''}<circle r="${r}"/>${n.s.level?`<text class="lv">${esc(n.s.level)}</text>`:''}${lab(n)}<title>${esc(n.s.name)}${n.s.level?` · Level ${n.s.level}`:''} · ${esc(n.s.state||'dormant')}${n.s.xp?` · ${n.s.xp} XP`:''}</title></g>`; });
   P.forEach(p=>{ const on = opt.sel && lc(opt.sel)===lc(p.s.name), lifted = opt.live && lc(opt.live.name)===lc(p.s.name);
-    h += `<g class="skp${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(p.s.name)}" data-proj="1" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/>${shape==='stars'?`<text class="lab" x="0" y="22" text-anchor="middle">${esc(trunc(p.s.name, maxLab))}</text>`:`<text class="lab" x="15" y="4">${esc(trunc(p.s.name, maxLab))}</text>`}<title>Project: ${esc(p.s.name)}</title></g>`; });
+    const cw = p.s.type==='coursework';
+    h += `<g class="${cw?'skc':'skp'}${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(p.s.name)}" ${cw?'data-course="1"':'data-proj="1"'} transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">${cw?'<rect x="-8" y="-6" width="16" height="12" rx="3"/>':'<rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/>'}${shape==='stars'?`<text class="lab" x="0" y="22" text-anchor="middle">${esc(trunc(p.s.name, maxLab))}</text>`:`<text class="lab" x="15" y="4">${esc(trunc(p.s.name, maxLab))}</text>`}<title>${cw?'Coursework':'Project'}: ${esc(p.s.name)}</title></g>`; });
   // a + beside the picked skill grows a new skill from it
   if(opt.addBtn && opt.sel && !opt.live){ const n = lay.nodes.find(m=>lc(m.s.name)===lc(opt.sel)); if(n){ const r = game ? gmR(n.s)+5 : skR(n.s);
     h += `<g class="skplus" data-skplus="${esc(n.s.name)}" transform="translate(${(n.x - r - 9).toFixed(1)},${(n.y - r - 7).toFixed(1)})" role="button" aria-label="New skill under ${esc(n.s.name)}"><circle r="8"/><path d="M-4 0h8M0-4v8"/><title>New skill under ${esc(n.s.name)}</title></g>`; } }
@@ -5764,8 +5798,8 @@ function renderSkillView(){
   $('skDomain').innerHTML = `<option value="">All domains</option>${doms.map(d=>`<option value="${esc(d)}" ${d===skDomain?'selected':''}>${esc(d)}</option>`).join('')}`;
   renderSkillMap();
   $('skTidy').hidden = !skFree;
-  const n = skillsOnly().length, p = projectNames().length;
-  $('skNote').textContent = `${n} skill${n===1?'':'s'} · ${p} project${p===1?'':'s'}${SKILLS?'':' · practice notes (nothing saved yet)'}`;
+  const n = skillsOnly().length, p = projectNames().length, c = coursesAll().length;
+  $('skNote').textContent = `${n} skill${n===1?'':'s'} · ${p} project${p===1?'':'s'} tagged · ${c} coursework${SKILLS?'':' · practice notes (nothing saved yet)'}`;
   renderSkillEd();
 }
 function renderSkillMap(vb){
@@ -5789,14 +5823,23 @@ function descendants(name){ const out = new Set(); const walk = n => skillsOnly(
 function renderSkillEd(){
   const s = skSel && skillByName(skSel);
   const isProjName = !s && skSel && projectNames().some(p=>lc(p)===lc(skSel));
-  if(!s && !isProjName){ $('skEd').innerHTML = `<h4>Skill Tree View</h4><p class="hintx">Click a skill to see and change its properties.</p><p class="hintx">${skFree?'Free layout: drag nodes anywhere and they stay there. Hold Shift as you drop a node on another to connect them.':'Drag a skill onto another skill to move it under that one. Drop it on empty space to make it a top-level branch. Drop it on a project (◆) to link the two.'}</p><p class="hintx">Click a picked skill again to rename it, use its + to grow a new skill, or right-click it for quick changes.</p><p class="hintx">Changes are saved for every layout, and the Skill tree blocks on the dashboard follow them.</p>`; return; }
+  if(!s && !isProjName){ $('skEd').innerHTML = `<h4>Skill Tree View</h4><p class="hintx">Click a skill to see and change its properties.</p><p class="hintx">${skFree?'Free layout: drag nodes anywhere and they stay there. Hold Shift as you drop a node on another to connect them.':'Drag a skill onto another skill to move it under that one. Drop it on empty space to make it a top-level branch. Drop it on coursework (▭) to link them. Projects (◆) get their skills from the sk- tags in their tags property, in Files.'}</p><p class="hintx">Click a picked skill again to rename it, use its + to grow a new skill, or right-click it for quick changes.</p><p class="hintx">Changes are saved for every layout, and the Skill tree blocks on the dashboard follow them.</p>`; return; }
   if(isProjName || s.type==='project'){
-    const name = s ? s.name : skSel, users = skillsForProject(name);
+    const name = s ? s.name : skSel, users = skillsForProject(name), tp = tagProjects().find(x=>lc(x.name)===lc(name));
     $('skEd').innerHTML = `<h4>◆ Project</h4>
-      <label>Name<input class="input" data-ske="name" value="${esc(name)}" ${s?'':'disabled title="Only linked from skills. Use Make it a project note to give it its own note."'}></label>
-      <div><span class="hintx">Skills it uses (${users.length})</span><div class="tags">${users.map(u=>`<span class="tag link" data-skgo="${esc(u.name)}">${esc(u.name)}</span>`).join('') || '<span class="hintx">None yet. Drag a skill onto it.</span>'}</div></div>
-      ${s?`<label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>`:''}
-      <div class="btns">${s?'':`<button class="btn small" id="skMkProj" type="button">Make it a project note</button>`}${s?`<button class="btn small danger" id="skDel" type="button">Delete project</button>`:''}</div>`;
+      <p><b class="tagid">${esc(name)}</b></p>
+      ${tp ? `<p class="hintx">From Files: ${esc(tp.file)} › ${esc(tp.row)}. Its skills come from the sk- tags in its tags property. Change them there.</p>` : `<p class="hintx">No note in Files has this project with sk- tags any more.</p>`}
+      <div><span class="hintx">Skills it uses (${users.length})</span><div class="tags">${users.map(u=>`<span class="tag link" data-skgo="${esc(u.name)}">${esc(u.name)} <span class="tagid">${esc(skTag(u))}</span></span>`).join('') || '<span class="hintx">None.</span>'}</div></div>`;
+    return;
+  }
+  if(s.type==='coursework'){
+    const kindRow = ([k, label]) => `<div><span class="hintx">${label}</span><div class="tags">${(s[k]||[]).map((t,i)=>{ const sk = skByTag(t); return `<span class="tag ${sk?'link':''}" ${sk?`data-skgo="${esc(sk.name)}"`:''}>${esc(sk ? sk.name : t)} <span class="tagid">${esc(t)}</span><button type="button" data-skdel="${k}" data-ski="${i}" aria-label="Remove ${esc(t)}">✕</button></span>`; }).join('')}</div>
+      <select class="select" data-skadd="${k}" aria-label="${label}: add a skill"><option value="">+ Add a skill…</option>${skillsOnly().filter(x=>!(s[k]||[]).some(t=>lc(t)===lc(skTag(x)))).map(x=>`<option value="${esc(skTag(x))}">${esc(x.name)}</option>`).join('')}</select></div>`;
+    $('skEd').innerHTML = `<h4>▭ Coursework</h4>
+      <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
+      ${CW_KINDS.map(kindRow).join('')}
+      <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
+      <div class="btns"><button class="btn small" id="skOneMd" type="button">Show this note as .md</button><button class="btn small danger" id="skDel" type="button">Delete coursework</button></div>`;
     return;
   }
   const notMine = new Set([s.name, ...descendants(s.name)]);
@@ -5804,14 +5847,15 @@ function renderSkillEd(){
   const tagList = (k, cls) => (s[k]||[]).map((x,i)=>`<span class="tag ${cls}">${esc(x)}<button type="button" data-skdel="${k}" data-ski="${i}" aria-label="Remove ${esc(x)}">✕</button></span>`).join('');
   $('skEd').innerHTML = `<h4><span class="sk-dot sk-${esc(s.state||'dormant')}"></span> Skill</h4>
     <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
+    <label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="${esc(skTag({name:s.name}))} (from the name)"></label>
     <label>Grows from (parent)<select class="select" data-ske="parent">${skOpt(parents, s.parent)}</select></label>
     <label>Domain<input class="input" data-ske="domain" list="skDomList" value="${esc(s.domain||'')}" placeholder="e.g. B. Electronics"></label>
     <div class="two"><label>Level<select class="select" data-ske="level">${skOpt(SK_LEVELS, s.level)}</select></label>
       <label>State<select class="select" data-ske="state">${skOpt(SK_STATES, s.state||'dormant')}</select></label></div>
     <div class="two"><label>XP<input class="input" type="number" min="0" data-ske="xp" value="${+s.xp||0}"></label>
       <label>Planet<input class="input" data-ske="planet" value="${esc(s.planet||'')}" placeholder="e.g. Lensura"></label></div>
-    <div><span class="hintx">Projects it's used in</span><div class="tags">${tagList('projects','')}</div>
-      <select class="select" data-skadd="projects" aria-label="Add a project"><option value="">+ Add a project…</option>${projectNames().filter(p=>!(s.projects||[]).some(x=>lc(x)===lc(p))).map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}<option value="__new">New project…</option></select></div>
+    <div><span class="hintx">Projects tagged with ${esc(skTag(s))}</span><div class="tags">${projectsForSkill(s).map(p=>`<span class="tag link" data-skgo="${esc(p.name)}">${esc(p.name)}</span>`).join('') || '<span class="hintx">None yet. Add the tag to a project\'s tags in Files.</span>'}</div></div>
+    <div><span class="hintx">Coursework</span><div class="tags">${coursesAll().filter(c=>courseRel(c, s)).map(c=>`<span class="tag link" data-skgo="${esc(c.name)}">${esc(c.name)} · ${esc(CW_KINDS.find(([k])=>k===courseRel(c, s))[1].toLowerCase())}</span>`).join('') || '<span class="hintx">None yet.</span>'}</div></div>
     <div><span class="hintx">Prerequisites (needs these first)</span><div class="tags">${tagList('prerequisites','pre')}</div>
       <select class="select" data-skadd="prerequisites" aria-label="Add a prerequisite"><option value="">+ Add a prerequisite…</option>${skillsOnly().filter(x=>x.name!==s.name && !(s.prerequisites||[]).some(q=>lc(q)===lc(x.name))).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></div>
     <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
@@ -5822,7 +5866,10 @@ function renderSkillEd(){
 // change the skills list: work on a copy, save it, redraw
 function skEdit(fn){ const list = clone(skillsAll()); const r = fn(list); saveSkills(list); renderSkillView(); return r; }
 const freeName = base => { let n = base, k = 2; while(skillByName(n)) n = `${base} ${k++}`; return n; };
+// coursework keeps skill tags: when a tag changes (a new idTag, or a rename that changes the auto tag), they follow
+function retagCourses(list, from, to){ if(!from || !to || lc(from)===lc(to)) return; list.forEach(c=>{ if(c.type!=='coursework') return; CW_KINDS.forEach(([k])=>{ if(c[k]) c[k] = c[k].map(t=>lc(t)===lc(from) ? to : t); }); }); }
 function renameSkill(list, from, to){
+  { const it = list.find(x=>lc(x.name)===lc(from)); if(it && it.type==='skill' && !it.idTag) retagCourses(list, skTag({name:from}), skTag({name:to})); }
   list.forEach(x=>{ if(lc(x.name)===lc(from)) x.name = to; if(lc(x.parent)===lc(from)) x.parent = to;
     ['projects','prerequisites'].forEach(k=>{ if(x[k]) x[k] = x[k].map(y=>lc(y)===lc(from)?to:y); }); });
   widgets.forEach(w=>w.blocks.forEach(b=>{ if(lc(b.root)===lc(from)) b.root = to; if(lc(b.project)===lc(from)) b.project = to; }));
@@ -5834,16 +5881,19 @@ $('skEd').addEventListener('change', e=>{
     let v = e.target.value; if(k!=='note') v = v.trim();
     if(k==='name'){ if(!v || (lc(v)!==lc(cur.name) && skillByName(v))){ status(v?`There's already a note called “${v}”.`:'A skill needs a name.'); renderSkillEd(); return; }
       const from = cur.name; skEdit(list=>renameSkill(list, from, v)); skSel = v; renderSkillView(); status(`Renamed “${from}” to “${v}”. Links to it were updated.`); return; }
+    if(k==='idTag'){ if(v && !/^sk-/i.test(v)) v = 'sk-' + v.replace(/^-+/,''); const old = skTag(cur), nw = v || skTag({name:cur.name});
+      if(v && skillsOnly().some(x=>x!==cur && lc(skTag(x))===lc(v))){ status(`Another skill already has the idTag ${v}.`); renderSkillEd(); return; }
+      skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); if(v) s.idTag = v; else delete s.idTag; retagCourses(list, old, nw); });
+      status(`${cur.name}'s idTag is now ${nw}. Coursework links follow it; update any project tags that still say ${old}.`); return; }
     skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); if(k==='xp') s.xp = Math.max(0, +v||0); else s[k] = v; });
     if(k==='parent') status(v ? `${cur.name} now grows from ${v}.` : `${cur.name} is now a top-level branch.`);
     return;
   }
   if(add){
     let v = e.target.value; if(!v) return;
-    if(v==='__new'){ v = (prompt('Name of the new project')||'').trim(); if(!v){ renderSkillEd(); return; } }
-    skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); s[add] = [...(s[add]||[]), v];
-      if(add==='projects' && !list.some(x=>lc(x.name)===lc(v))) list.push({name:v, type:'project', note:''}); });
-    status(add==='projects' ? `${cur.name} is now used in ${v}.` : `${cur.name} now needs ${v} first.`);
+    skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); s[add] = [...(s[add]||[]), v]; });
+    const kd = CW_KINDS.find(([k])=>k===add);
+    status(kd ? `${cur.name} ${kd[1].toLowerCase().replace(/s$/,'')}s ${skByTag(v)?.name||v}.` : `${cur.name} now needs ${v} first.`);
   }
 });
 $('skEd').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches('input')){ e.preventDefault(); e.target.blur(); } });
@@ -5898,14 +5948,16 @@ function skDrop(e){
       it.pos = {...(it.pos||{}), [skShape]:[Math.round(live.x), Math.round(live.y)]}; });
     status(`Moved ${live.name}. Hold Shift as you let go over another node to connect them.`); return; }
   skLive = null;
-  const to = d.over?.dataset.skname, toProj = !!d.over?.dataset.proj, me = skillByName(d.name);
-  if(d.proj){ // a project dropped on a skill links them
-    if(to && !toProj){ const s = skillByName(to); if(s && !(s.projects||[]).some(x=>lc(x)===lc(d.name))){ skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(to)); t.projects = [...(t.projects||[]), d.name]; }); status(`${to} is now used in ${d.name}.`); return; } }
-    status('Drop a project on a skill to link them.'); renderSkillView(); return;
-  }
+  const to = d.over?.dataset.skname, toProj = !!d.over?.dataset.proj, toCourse = !!d.over?.dataset.course, me = skillByName(d.name);
+  const toSkill = to && !toProj && !toCourse ? skillByName(to) : null;
+  const projMsg = (sk, pj) => status(`Projects pick up skills from their tags: add ${skTag(sk)} to ${pj}'s tags in Files.`);
+  const courseLink = (c, sk) => { if(courseRel(c, sk)){ status(`${c.name} already links ${sk.name}.`); renderSkillView(); return; }
+    skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(c.name)); t.uses = [...(t.uses||[]), skTag(sk)]; }); skSel = c.name; renderSkillView(); status(`${c.name} uses ${sk.name}. Change it to upgrades, amalgamates or integrates in the panel.`); };
+  if(d.proj){ if(toSkill) projMsg(toSkill, d.name); else status('Projects get their skills from their tags in Files.'); renderSkillView(); return; }
+  if(me && me.type==='coursework'){ if(toSkill) return courseLink(me, toSkill); status('Drop coursework on a skill to link them.'); renderSkillView(); return; }
   if(!me){ renderSkillView(); return; }
-  if(toProj){ if((me.projects||[]).some(x=>lc(x)===lc(to))){ status(`${me.name} is already used in ${to}.`); return; }
-    skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(me.name)); t.projects = [...(t.projects||[]), to]; if(!list.some(x=>lc(x.name)===lc(to))) list.push({name:to, type:'project', note:''}); }); status(`${me.name} is now used in ${to}.`); return; }
+  if(toProj){ projMsg(me, to); renderSkillView(); return; }
+  if(toCourse){ const c = skillByName(to); if(c) return courseLink(c, me); renderSkillView(); return; }
   if(to){ if(descendants(me.name).has(to)){ status(`${to} grows from ${me.name}, so it can't be its parent.`); renderSkillView(); return; }
     if(lc(me.parent)===lc(to)){ renderSkillView(); return; }
     skEdit(list=>{ list.find(x=>lc(x.name)===lc(me.name)).parent = to; }); skSel = me.name; renderSkillView(); status(`${me.name} now grows from ${to}.`); return; }
@@ -5989,7 +6041,7 @@ $('skDomain').addEventListener('change', e=>{ skDomain = e.target.value; renderS
 $('skProj').addEventListener('change', e=>{ skShowProj = e.target.checked; skPrefs(); renderSkillView(); });
 $('skZoom').addEventListener('change', e=>{ skZoom = e.target.value==='fit' ? 'fit' : (+e.target.value || 'fit'); skPrefs(); renderSkillView(); });
 $('skNew').addEventListener('click', ()=>{ const nm = freeName('New skill'); skEdit(list=>list.push(newSkill(nm, {domain:skDomain}))); skSel = nm; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added a top-level skill. Type its name.'); });
-$('skNewProj').addEventListener('click', ()=>{ const nm = freeName('New project'); skEdit(list=>list.push({name:nm, type:'project', note:''})); skSel = nm; skShowProj = true; $('skProj').checked = true; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added a project. Drag skills onto it to link them.'); });
+$('skNewProj').addEventListener('click', ()=>{ const nm = freeName('New coursework'); skEdit(list=>list.push({name:nm, type:'coursework', uses:[], upgrades:[], amalgamates:[], integrates:[], note:''})); skSel = nm; skShowProj = true; $('skProj').checked = true; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added coursework. Name it, then add the skills it uses, upgrades, amalgamates or integrates (or drag it onto a skill).'); });
 // .md in and out
 function mergeSkills(items){
   const list = clone(skillsAll()); let added = 0, updated = 0;
