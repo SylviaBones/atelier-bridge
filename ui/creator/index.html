@@ -5536,7 +5536,7 @@ async function connect(){
   const timer = setTimeout(()=>status("Saved layouts can't be reached yet. You can keep building."),10000);
   col.onSnapshot(snap=>{
     const next={}; snap.docs.forEach(d=>{ const v=d.data(); if(v&&v.name&&Array.isArray(v.widgets)) next[v.name]=v; });
-    saved=next; renderPicker(); followOpen();
+    saved=next; try{ if(projFill()) renderTabs(); }catch(_){} renderPicker(); followOpen();
     if(snap.size || !snap.metadata.fromCache) autoOpen();
     if(!snap.metadata.fromCache){ clearTimeout(timer); const s=$('status').textContent; if(s.startsWith('Loading')||s.startsWith("Saved layouts can't")) status(snap.size?`${snap.size} saved layout${snap.size>1?'s':''} available.`:'No saved layouts yet. Build one and save it.'); }
   }, err=>{ clearTimeout(timer); autoOpened=true; status(`Couldn't load saved layouts (${err?.code||'error'}).`); });
@@ -6029,13 +6029,21 @@ function setProjects(list){
   // the remembered project may only arrive with the saved list: wait for it instead of falling back for good
   let want = null; try{ want = localStorage.getItem('atelier-project'); }catch(_){}
   if(want && want!==curProject && projOf(want)) curProject = want;
+  projFill();
   if(!projOf(curProject)) curProject = PROJECTS[0].key;
   const open = openName && saved[openName]; if(open && open.project && projOf(open.project) && open.project!==curProject) curProject = open.project;
   renderTabs(); renderPicker(); try{ pnPaint(); }catch(_){}
 }
+/* a project that dashboards use never disappears: if the saved list lacks it (e.g. the built-in Atelier Capture
+   project, which was only a default until a project was saved), it's put back, with its default name if it has one */
+function projFill(){ let added = false;
+  const keys = new Set([...PROJ_DEFAULT.filter(d=>Object.values(saved||{}).some(l=>layoutProject(l)===d.key)).map(d=>d.key), ...Object.values(saved||{}).map(layoutProject)]);
+  keys.forEach(k=>{ if(!k || projOf(k)) return; const d = PROJ_DEFAULT.find(x=>x.key===k);
+    PROJECTS.push(d ? {...d, order:Math.max(...PROJECTS.map(x=>x.order??0))+1} : {key:k, name:k, skills:false, order:Math.max(...PROJECTS.map(x=>x.order??0))+1}); added = true; });
+  return added; }
 async function saveProject(p){
   const i = PROJECTS.findIndex(x=>x.key===p.key); if(i>=0) PROJECTS[i] = p; else PROJECTS.push(p);
-  try{ if(projCol) await projCol.doc(p.key).set(p); else localStorage.setItem('atelier-projects', JSON.stringify(PROJECTS)); }catch(_){ status("Couldn't save the project."); }
+  try{ if(projCol) await Promise.all(PROJECTS.map(x=>projCol.doc(x.key).set(x))); else localStorage.setItem('atelier-projects', JSON.stringify(PROJECTS)); }catch(_){ status("Couldn't save the project."); }
   setProjects(PROJECTS.slice());
 }
 function switchProject(k){
