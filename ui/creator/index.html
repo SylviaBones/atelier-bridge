@@ -1430,6 +1430,7 @@ const BLOCKS = {
   ring:{label:'Level ring', make:()=>({kind:'ring',text:'4h 20m',note:'of 6h goal',value:72,max:100,size:'m',align:'center'}), variants:[['thin','Thin'],['thick','Thick']]},
   level:{label:'Level bar', make:()=>({kind:'level',text:'',value:30,max:100,note:'XP to next level'}), with:()=>[{kind:'heading',text:'Level 1',size:'s'}]},
   tiles:{label:'Stat tiles', make:()=>({kind:'tiles',variant:'filled',items:[{title:'Label',value:'0'},{title:'Label',value:'0'}]}), variants:[['filled','Filled'],['outline','Outline'],['plain','Plain']], items:true},
+  card:{label:'Card', make:()=>({kind:'tiles',variant:'outline',perRow:1,items:[{icon:'star',title:'Card title',value:'',note:'A few words about it.'}]})},  // a single stat tile: icon, title, value, note
   chips:{label:'Chips', make:()=>({kind:'chips',items:['Tag','Tag']}), variants:[['violet','Violet'],['gold','Gold'],['green','Green']], items:true},
   list:{label:'List', make:()=>({kind:'list',items:['Item one','Item two']}), items:true},
   divider:{label:'Divider', make:()=>({kind:'divider'})},
