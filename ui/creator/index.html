@@ -2710,6 +2710,7 @@ function menuTree(){
             return [{id:'piall', label:'Same icon on every card', grid:['',...PICKABLE], cur:'', set:v=>{ b.items.forEach(t=>{ t[k] = v||'star'; }); }},
               {id:'pieach', label:'Icon per card', kids:b.items.map((t,ti)=>({id:'c'+ti, label:`Card ${ti+1} · ${bitText(b,t)||''}`, grid:['',...PICKABLE], cur:t[k]||'', set:v=>{ t[k] = v||'star'; }}))}]; })(),
           {id:'pw', label:'Width', choices:PW_CHOICES, cur:b.pw?.[k]||'', set:v=>setPw(k, v)},
+          {id:'pa', label:'Align in card', choices:[['','Left'],['center','Center'],['right','Right (flush)']], cur:b.pa?.[k]||'', set:v=>all.forEach(t=>{ if(t.kind!==b.kind) return; t.pa = {...(t.pa||{})}; if(v) t.pa[k] = v; else delete t.pa[k]; if(!Object.keys(t.pa).length) delete t.pa; })},
           {id:'ph', label:'Height', choices:[['','Auto'],...[16,20,24,28,32,40,48,56,64,80,96,120,160].map(n=>[String(n), n+'px'])], cur:String(b.ph?.[k]||''), set:v=>all.forEach(t=>{ if(t.kind!==b.kind) return; t.ph = {...(t.ph||{})}; if(v) t.ph[k] = +v; else delete t.ph[k]; if(!Object.keys(t.ph).length) delete t.ph; })},
           b.kind==='level' && k!=='xp' && {id:'pz', label:'Size', choices:[['','Default'],['xs','Tiny'],['s','Small'],['m','Medium'],['l','Large'],['xl','Huge'],['xxl','Giant']], cur:b.pst?.[k]?.size||'', set:v=>setPst(k,'size',v)},
           b.kind==='level' && k!=='xp' && {id:'pc', label:'Colour', choices:COLORS.map(([v,l])=>[v,v?l:'Default']), swatch:Object.fromEntries(COLORS.map(c=>[c[0],c[2]])), cur:b.pst?.[k]?.color||'', set:v=>setPst(k,'color',v)},
@@ -5484,7 +5485,9 @@ function paintPartSel(){
 addEventListener('scroll',()=>{ if(partSel && !pDrag && !pHt) paintPartSel(); }, true);
 function paintPartHeights(c){
   c.querySelectorAll(':scope>.w').forEach(wEl=>{ const w = widgets[+wEl.dataset.i]; if(!w) return;
-    wEl.querySelectorAll('.blk[data-b]').forEach(bl=>{ const b = w.blocks[+bl.dataset.b]; if(!b?.ph) return;
+    wEl.querySelectorAll('.blk[data-b]').forEach(bl=>{ const b = w.blocks[+bl.dataset.b];
+      if(b?.pa) bl.querySelectorAll(PART_SEL).forEach(el=>{ const a = b.pa[partKey(el)]; if(!a) return; el.style.marginLeft = 'auto'; el.style.marginRight = a==='center' ? 'auto' : '0'; el.style.textAlign = a; if(el.classList.contains('ti')||el.classList.contains('ficon')) el.style.justifyContent = a==='center' ? 'center' : 'flex-end'; });
+      if(!b?.ph) return;
       bl.querySelectorAll(PART_SEL).forEach(el=>{ const h = b.ph[partKey(el)]; if(!h) return;
         el.style.height = h+'px'; el.style.overflow = 'hidden'; el.style.flexShrink = '0';
         if(el.classList.contains('ti') || el.classList.contains('ficon')){ el.style.display = 'flex'; el.style.alignItems = 'center'; const sv = el.querySelector('svg'); if(sv){ sv.style.width = sv.style.height = Math.max(8, h-4)+'px'; } } }); }); });
