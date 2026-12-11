@@ -1546,6 +1546,12 @@ function addFpart(b, kind){
   if(kind==='title' && b.fparts.some(x=>x.kind==='title')) p.noIcon = true;
   b.fparts.push(p); b.items.forEach(f=>fillPart(f,p)); return p;
 }
+const TILE_FIELD = {ti:'icon', tt:'title', tv:'value', tn:'note'};
+function dropTilePart(b, k){ b.hide = [...new Set([...(b.hide||[]), k])]; const f = TILE_FIELD[k]; if(f) b.items.forEach(t=>{ delete t[f]; });
+  if(b.pw){ delete b.pw[k]; if(!Object.keys(b.pw).length) delete b.pw; } if(b.ph){ delete b.ph[k]; if(!Object.keys(b.ph).length) delete b.ph; } }
+// a deleted built-in bit comes back only as a new, empty bit from Add a bit
+function addTilePart(b, k){ b.hide = (b.hide||[]).filter(x=>x!==k); if(!b.hide.length) delete b.hide; const f = TILE_FIELD[k];
+  b.items.forEach(t=>{ if(f && t[f]==null) t[f] = k==='ti' ? 'star' : k==='tv' ? '0' : k==='tt' ? 'Label' : 'Note'; }); }
 function addXpart(b, kind){
   b.xparts = (b.xparts||[]).map(p=>({...p}));
   const key = 'p' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2,4);
@@ -2678,6 +2684,7 @@ function menuTree(){
         K.push({id:'vis', label:`Visible ${unitName}s`, choices:nums(1,10).map(([n])=>[n, `${n} ${unitName}${n>1?'s':''}`]), cur:b.vis||defVis(b), set:v=>all.forEach(t=>{ t.vis=+v; })});
       }
     }
+    if(b.kind==='tiles' && (b.hide||[]).some(h=>xpartsOf(b).some(p=>p.key===h))){ xpartsOf(b).filter(p=>b.hide.includes(p.key)).forEach(p=>removeXpart(b, p.key)); b.hide = b.hide.filter(h=>PARTS.tiles.some(([k])=>k===h)); if(!b.hide.length) delete b.hide; }
     if(PARTS[b.kind]){
       const isF = b.kind==='files', ord = partOrder(b).filter(k=>isF || !(b.hide||[]).includes(k)), name = Object.fromEntries(partList(b));
       const fp = k => fpartsOf(b).find(p=>p.key===k);
@@ -2703,12 +2710,14 @@ function menuTree(){
           {id:'del', label:'Remove', danger:true, disabled:ord.length<2, run:()=>{
             if(isF) all.forEach(t=>{ if(t.kind==='files') removeFpart(t, k); });
             else if(xpartsOf(b).some(p=>p.key===k)) all.forEach(t=>{ if(t.kind==='tiles') removeXpart(t, k); });
+            else if(b.kind==='tiles') all.forEach(t=>{ if(t.kind==='tiles') dropTilePart(t, k); });
             else all.forEach(t=>{ if(t.kind===b.kind){ t.hide=[...new Set([...(t.hide||[]),k])]; } });
             status(`Removed ${name[k]} from every ${unit} in this block.`); }},
         ].filter(Boolean)})),
         isF ? {id:'addbit', label:'Add a bit', kids:Object.entries(FKINDS).map(([kk,l])=>({id:'a-'+kk, label:l, run:()=>{ const p = addFpart(b, kk); status(`Added ${p.label} to every card, filled with sample content. Click any of it to change it.`); }}))}
-            : b.kind==='tiles' ? {id:'addbit', label:'Add a bit', kids:[...gone.map(([k,l])=>({id:'a-'+k, label:`${l} (bring back)`, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }})),
-                ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
+            : b.kind==='tiles' ? {id:'addbit', label:'Add a bit', kids:[
+                ...[['tt','Label'],['tv','Value'],['tn','Note']].filter(([k])=>(b.hide||[]).includes(k)).map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, k); }); status(`Added ${l} to every card. Click it to change it.`); }})),
+                ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ if(kk==='icon' && (b.hide||[]).includes('ti')){ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, 'ti'); }); status('Added an icon to every card.'); return; } const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
             : gone.length ? {id:'addbit', label:'Add a bit', kids:gone.map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }}))} : null,
         b.kind!=='level' || true ? {id:'rand', label:'Randomize content', run:()=>{ all.forEach(t=>{ if(t.kind===b.kind) randomizeCards(t); }); status(`New sample content in every ${unit}.`); }} : null,
       ].filter(Boolean)});
@@ -4999,6 +5008,7 @@ function deleteBit(){
   else if(t.kind==='item'){ itemSplice(t.b, t.k, 1); if(!t.b.items.length) t.b.items.push(t.b.kind==='chips'?'Tag':t.b.kind==='tiles'?{title:'Label',value:'0'}:'New item'); istClean(t.b); lineSel=null; status(`Deleted ${t.label.split(' · ')[0].toLowerCase()}. Undo brings it back.`); }
   else if(t.b.kind==='files'){ removeFpart(t.b, t.part); status(`Removed the ${t.label.toLowerCase()}.`); }
   else if(xpartsOf(t.b).some(p=>p.key===t.part)){ removeXpart(t.b, t.part); partSel = null; status(`Removed the ${t.label.toLowerCase()}.`); }
+  else if(t.b.kind==='tiles'){ dropTilePart(t.b, t.part); partSel = null; status(`Deleted the ${t.label.toLowerCase()}.`); }
   else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; partSel = null; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Add a bit.`); }
   lastBit = null;
 }
