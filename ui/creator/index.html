@@ -1193,7 +1193,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
         <dt>Drag ⠿</dt><dd>Move a line, chip or card</dd>
         <dt>Hold a block</dt><dd>Pick it up and move it</dd>
         <dt>Ctrl + arrows</dt><dd>Nudge what's selected</dd>
-        <dt>Ctrl + Shift + arrows</dt><dd>Slide it until it meets the next thing</dd>
+        <dt>Ctrl + Shift + arrows</dt><dd>Slide it until it meets the next thing (a picked bit goes to the start or end of its card)</dd>
         <dt>Alt + arrows</dt><dd>Trade places with the neighbour in that direction</dd>
         <dt>Alt + Shift + ↑ ↓</dt><dd>Inside a card: move this bit up or down</dd>
       </dl></section>
@@ -3292,6 +3292,13 @@ document.addEventListener('keydown',e=>{
   const w = selW(); if(!w || $('app').classList.contains('preview')) return;
   e.preventDefault(); e.stopPropagation();
   document.activeElement?.isContentEditable && document.activeElement.blur();
+  // a picked bit inside a card: Ctrl + arrows move it one spot earlier (← ↑) or later (→ ↓), Ctrl + Shift all the way
+  if(partSel && partSel.uid===w.uid && w.blocks[partSel.bi]){ const b = w.blocks[partSel.bi], k = partSel.k, back = d[0]<0 || d[1]<0;
+    const o = partOrder(b), vis = o.filter(x=>!(b.hide||[]).includes(x) || x===k), i = vis.indexOf(k), j = hug ? (back ? 0 : vis.length-1) : i + (back ? -1 : 1);
+    const nm = Object.fromEntries(partList(b));
+    if(i<0 || j<0 || j>=vis.length || j===i){ status(`${nm[k]||'The bit'} is already ${back?'first':'last'}.`); return; }
+    const t = vis[j], rest = o.filter(x=>x!==k), at = rest.indexOf(t); rest.splice(back ? at : at+1, 0, k); b.parts = rest;
+    render(); status(`Moved ${nm[k]||'the bit'} ${hug ? (back?'to the start':'to the end') : (back?'one spot earlier':'one spot later')} in every card.`); return; }
   const [dx, dy] = d;
   if(selBlock!==null){
     const cols = icols(w), idx = [selBlock, ...multiSel].filter(k=>w.blocks[k]);
