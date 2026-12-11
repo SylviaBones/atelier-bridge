@@ -621,6 +621,12 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .blk.k-list{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-content:center}
 .blk.k-list.va-top{align-content:flex-start}.blk.k-list.va-bottom{align-content:flex-end}
 .k-list>[data-f],.k-list>.bitrow,.dditems>[data-f],.dditems>.bitrow{flex:0 0 calc(var(--bw,1)*100% - (1 - var(--bw,1))*12px);min-width:0;box-sizing:border-box}
+.psel{outline:2px solid var(--gold);outline-offset:1px;border-radius:3px}
+#pselGrip{position:fixed;z-index:71;width:16px;height:18px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#1a1424;background:var(--gold);border-radius:4px;cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#pselGrip.on{cursor:grabbing}
+#pselBot{position:fixed;z-index:71;width:28px;height:8px;cursor:ns-resize;border-radius:4px}
+#pselBot::after{content:'';position:absolute;left:4px;right:4px;top:2px;height:3px;border-radius:2px;background:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+#pselDrop{position:fixed;z-index:72;width:3px;background:var(--gold);border-radius:2px;pointer-events:none;box-shadow:0 0 6px var(--gold)}
 #partRz{position:fixed;width:8px;z-index:70;cursor:ew-resize;border-radius:4px}
 #partRz::after{content:'';position:absolute;top:15%;bottom:15%;left:2px;width:3px;border-radius:2px;background:var(--violet);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 #partRz.on::after{background:var(--gold)}
@@ -2183,6 +2189,7 @@ function render(){
   if(!selW()){ selUid=null; selBlock=null; swapping=false; addOpen=false; }
   const sw = selW(); if(sw && (selBlock===null || selBlock>=sw.blocks.length)) selBlock = null;
   if(!sw || selBlock===null){ multiSel = []; lineSel = null; }
+  if(partSel && (partSel.uid!==selUid || partSel.bi!==selBlock || $('app').classList.contains('preview'))) partSel = null;
   multiW = sw ? multiW.filter(u=>u!==selUid && widgets.some(x=>x.uid===u)) : [];
   if(lineSel && sw && (lineSel.bi!==selBlock || !Array.isArray(sw.blocks[selBlock]?.items))) lineSel = null;
   if(lineSel) lineSel.idx = lineSel.idx.filter(k=>k<sw.blocks[selBlock].items.length);
@@ -2223,6 +2230,7 @@ function render(){
   slimDividerRows(c);
   fitRows(c);
   paintCardBoxes(c);
+  paintPartHeights(c); paintPartSel();
   if(fixOldH){ // layouts saved before heights were exact: a Height that is smaller than the content goes back to Auto
     fixOldH = false; let n = 0;
     c.querySelectorAll(':scope>.w.cut').forEach(el=>{ const w = widgets[+el.dataset.i]; if(w){ delete G(w).h; n++; } });
@@ -2686,6 +2694,7 @@ function menuTree(){
             return [{id:'piall', label:'Same icon on every card', grid:['',...PICKABLE], cur:'', set:v=>{ b.items.forEach(t=>{ t[k] = v||'star'; }); }},
               {id:'pieach', label:'Icon per card', kids:b.items.map((t,ti)=>({id:'c'+ti, label:`Card ${ti+1} · ${bitText(b,t)||''}`, grid:['',...PICKABLE], cur:t[k]||'', set:v=>{ t[k] = v||'star'; }}))}]; })(),
           {id:'pw', label:'Width', choices:PW_CHOICES, cur:b.pw?.[k]||'', set:v=>setPw(k, v)},
+          {id:'ph', label:'Height', choices:[['','Auto'],...[16,20,24,28,32,40,48,56,64,80,96,120,160].map(n=>[String(n), n+'px'])], cur:String(b.ph?.[k]||''), set:v=>all.forEach(t=>{ if(t.kind!==b.kind) return; t.ph = {...(t.ph||{})}; if(v) t.ph[k] = +v; else delete t.ph[k]; if(!Object.keys(t.ph).length) delete t.ph; })},
           b.kind==='level' && k!=='xp' && {id:'pz', label:'Size', choices:[['','Default'],['xs','Tiny'],['s','Small'],['m','Medium'],['l','Large'],['xl','Huge'],['xxl','Giant']], cur:b.pst?.[k]?.size||'', set:v=>setPst(k,'size',v)},
           b.kind==='level' && k!=='xp' && {id:'pc', label:'Colour', choices:COLORS.map(([v,l])=>[v,v?l:'Default']), swatch:Object.fromEntries(COLORS.map(c=>[c[0],c[2]])), cur:b.pst?.[k]?.color||'', set:v=>setPst(k,'color',v)},
           {id:'up', label:'Move up', disabled:i===0, run:()=>move(k,-1)},
@@ -2804,7 +2813,10 @@ function menuTree(){
     K.push({id:'delete', label:many?`Delete ${all.length} blocks`:'Delete block', danger:true, close:true, run:()=>deleteSelectedBlocks()});
     T.push({id:'blockset', icon:'block', label:many?'Blocks':'Block', note:many?`${all.length} selected`:(b.name||def.label), kids:[ADD.block, ...K]});
     const bitG = bitMenu(w, b, many);
-    if(bitG){ if(partsNode) bitG.kids = [partsNode, ...bitG.kids]; T.push(bitG); }
+    const pSelNode = partsNode && partSel && partSel.uid===w.uid && partSel.bi===selBlock ? partsNode.kids.find(x=>x.id==='p-'+partSel.k) : null;
+    if(pSelNode && bitG){ bitG.kids = [{...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(pSelNode) T.push({id:'bit', icon:'gem', label:'Bit', note:pSelNode.label.replace(/^\d+\. /,''), kids:[{...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode]});
+    else if(bitG){ if(partsNode) bitG.kids = [partsNode, ...bitG.kids]; T.push(bitG); }
     else if(partsNode) T.push({id:'bit', icon:'gem', label:'Bit', note:'Arrange bits', kids:[partsNode]});
   }
   // Accessories: mechanisms that aren't a section, block or bit themselves (scroll bars so far)
@@ -5395,7 +5407,7 @@ document.addEventListener('pointermove',e=>{
   if(przDrag || bitRz || rz || hold) return;
   if(e.target===prz) return;
   const el = e.target.closest?.('.w.sel '+PART_SEL.split(',').join(',.w.sel '));
-  if(el && !$('app').classList.contains('preview')) placePrz(el); else if(!prz.hidden){ prz.hidden = true; przFor = null; }
+  if(el && !$('app').classList.contains('preview')) placePrz(el); else { const se = pselEl(); if(se) placePrz(se); else if(!prz.hidden){ prz.hidden = true; przFor = null; } }
 });
 addEventListener('scroll',()=>{ if(!przDrag){ prz.hidden = true; przFor = null; } }, true);
 prz.addEventListener('pointerdown',e=>{
@@ -5421,6 +5433,71 @@ function endPrz(){
   suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render();
 }
 prz.addEventListener('pointerup', endPrz); prz.addEventListener('lostpointercapture', endPrz);
+/* Pick a bit inside a card (Sylvia, 2026-12-11): click it once its block is selected. Every card in the block shows it
+   outlined, the Bit menu opens on it, ⠿ drags it to a new spot among the bits, the right edge sets its width and the
+   bottom edge its height (for an icon, the icon's size). Heights are b.ph = {part: px}. */
+let partSel = null;   // {uid, bi, k, ci}
+const pselEl = () => { if(!partSel) return null; const bl = document.querySelector(`#canvas>.w.sel .blk.bsel[data-b="${partSel.bi}"]`); if(!bl) return null;
+  const all = [...bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k); return all.find(x=>[...x.parentElement.parentElement.children].indexOf(x.parentElement)===partSel.ci) || all[0] || null; };
+const pGrip = document.createElement('div'); pGrip.id = 'pselGrip'; pGrip.textContent = '⠿'; pGrip.title = 'Drag to move this bit (every card in the block)'; pGrip.hidden = true; document.body.appendChild(pGrip);
+const pBot = document.createElement('div'); pBot.id = 'pselBot'; pBot.title = 'Drag to make this bit taller or shorter (every card in the block)'; pBot.hidden = true; document.body.appendChild(pBot);
+const pDrop = document.createElement('div'); pDrop.id = 'pselDrop'; pDrop.hidden = true; document.body.appendChild(pDrop);
+function paintPartSel(){
+  document.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));
+  const el = pselEl(); if(!el){ pGrip.hidden = pBot.hidden = true; return; }
+  const bl = el.closest('.blk'); [...bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k).forEach(x=>x.classList.add('psel'));
+  const r = el.getBoundingClientRect();
+  Object.assign(pGrip.style, {left:(r.left-14)+'px', top:(r.top-2)+'px'}); pGrip.hidden = false;
+  Object.assign(pBot.style, {left:(r.left+r.width/2-14)+'px', top:(r.bottom-4)+'px'}); pBot.hidden = false;
+  placePrz(el);
+}
+addEventListener('scroll',()=>{ if(partSel && !pDrag && !pHt) paintPartSel(); }, true);
+function paintPartHeights(c){
+  c.querySelectorAll(':scope>.w').forEach(wEl=>{ const w = widgets[+wEl.dataset.i]; if(!w) return;
+    wEl.querySelectorAll('.blk[data-b]').forEach(bl=>{ const b = w.blocks[+bl.dataset.b]; if(!b?.ph) return;
+      bl.querySelectorAll(PART_SEL).forEach(el=>{ const h = b.ph[partKey(el)]; if(!h) return;
+        el.style.height = h+'px'; el.style.overflow = 'hidden'; el.style.flexShrink = '0';
+        if(el.classList.contains('ti') || el.classList.contains('ficon')){ el.style.display = 'flex'; el.style.alignItems = 'center'; const sv = el.querySelector('svg'); if(sv){ sv.style.width = sv.style.height = Math.max(8, h-4)+'px'; } } }); }); });
+}
+document.addEventListener('pointerdown',e=>{
+  if($('app').classList.contains('preview') || e.button!==0 || e.shiftKey || e.target.closest('#partRz,#pselGrip,#pselBot')) return;
+  const el = e.target.closest?.('.w.sel .blk.bsel '+PART_SEL.split(',').join(',.w.sel .blk.bsel '));
+  const inBlock = e.target.closest?.('.w.sel .blk.bsel');
+  if(el){ const bl = el.closest('.blk'), k = partKey(el); const ci = [...el.parentElement.parentElement.children].indexOf(el.parentElement);
+    if(partSel && partSel.k===k && partSel.bi===+bl.dataset.b){ partSel.ci = ci; paintPartSel(); return; }
+    partSel = {uid:selUid, bi:+bl.dataset.b, k, ci}; renderPanel(); paintPartSel();
+    const nm = Object.fromEntries(partList(selW()?.blocks[partSel.bi]))[k] || 'bit';
+    status(`Picked the ${nm.toLowerCase()} bit in every card. Drag ⠿ to move it, the right edge for width, the bottom edge for height.`); return; }
+  if(partSel && inBlock){ partSel = null; renderPanel(); paintPartSel(); }
+}, true);
+// move: drag ⠿ onto another bit of the same card
+let pDrag = null;
+pGrip.addEventListener('pointerdown',e=>{ const el = pselEl(); if(!el || e.button!==0) return; e.preventDefault(); e.stopPropagation();
+  pDrag = {el, card:el.parentElement, target:null, after:false}; pGrip.classList.add('on'); try{ pGrip.setPointerCapture(e.pointerId); }catch(_){} });
+pGrip.addEventListener('pointermove',e=>{ const d = pDrag; if(!d) return;
+  Object.assign(pGrip.style, {left:(e.clientX-8)+'px', top:(e.clientY-8)+'px'});
+  let best = null, bd = 1e9; [...d.card.children].filter(x=>x!==d.el && partKey(x) && x.offsetParent).forEach(x=>{
+    const r = x.getBoundingClientRect(), dx = Math.max(r.left-e.clientX, 0, e.clientX-r.right), dy = Math.max(r.top-e.clientY, 0, e.clientY-r.bottom), dd = dx*dx+dy*dy*4; if(dd<bd){ bd = dd; best = x; } });
+  if(!best){ pDrop.hidden = true; d.target = null; return; }
+  const r = best.getBoundingClientRect(); d.target = best; d.after = e.clientX > r.left + r.width/2;
+  Object.assign(pDrop.style, {left:((d.after ? r.right : r.left)-1)+'px', top:r.top+'px', height:Math.max(12, r.height)+'px'}); pDrop.hidden = false; });
+function endPDrag(){ const d = pDrag; if(!d) return; pDrag = null; pGrip.classList.remove('on'); pDrop.hidden = true;
+  const b = selW()?.blocks[partSel?.bi]; if(b && d.target){ const k = partSel.k, tk = partKey(d.target); const o = partOrder(b).filter(x=>x!==k); const at = o.indexOf(tk);
+    if(at>=0){ o.splice(at + (d.after?1:0), 0, k); b.parts = o; const nm = Object.fromEntries(partList(b)); status(`Moved ${nm[k]||'the bit'} ${d.after?'after':'before'} ${nm[tk]||'the other bit'} in every card.`); } }
+  suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render(); }
+pGrip.addEventListener('pointerup', endPDrag); pGrip.addEventListener('lostpointercapture', endPDrag);
+// height: drag the bottom edge, 4px steps
+let pHt = null;
+pBot.addEventListener('pointerdown',e=>{ const el = pselEl(); if(!el || e.button!==0) return; e.preventDefault(); e.stopPropagation();
+  pHt = {el, bl:el.closest('.blk'), top:el.getBoundingClientRect().top, val:null}; pBot.classList.add('on'); try{ pBot.setPointerCapture(e.pointerId); }catch(_){} });
+pBot.addEventListener('pointermove',e=>{ const d = pHt; if(!d) return;
+  const h = Math.max(12, Math.round((e.clientY - d.top)/canvasZoom/4)*4); d.val = h;
+  [...d.bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k).forEach(x=>{ x.style.height = h+'px'; x.style.overflow = 'hidden'; const sv = (x.classList.contains('ti')||x.classList.contains('ficon')) && x.querySelector('svg'); if(sv) sv.style.width = sv.style.height = Math.max(8,h-4)+'px'; });
+  const r = d.el.getBoundingClientRect(); Object.assign(pBot.style, {top:(r.bottom-4)+'px'}); status(`Height ${h}px in every card. Let go to keep it.`); });
+function endPHt(){ const d = pHt; if(!d) return; pHt = null; pBot.classList.remove('on');
+  const b = selW()?.blocks[partSel?.bi]; if(b && d.val){ b.ph = {...(b.ph||{}), [partSel.k]:d.val}; }
+  suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render(); }
+pBot.addEventListener('pointerup', endPHt); pBot.addEventListener('lostpointercapture', endPHt);
 let bitRz = null;
 document.addEventListener('pointerdown',e=>{
   const h = e.target.closest('.w.sel .bitrz'); if(!h || e.button!==0) return;
@@ -5515,7 +5592,7 @@ document.addEventListener('click',e=>{
   const from = dblFrom; dblFrom = null;
   if(!from || $('app').classList.contains('preview')) return;
   const t = e.target;
-  if(t.closest('#side,#fly,dialog,.top,.sizebar,input,select,textarea')) return;
+  if(t.closest('#side,#fly,dialog,.top,.sizebar,input,select,textarea,#pselGrip,#pselBot,#partRz')) return;
   const wEl = t.closest('#canvas>.w');
   if(wEl) return;   // double-clicking a section picks a block in it, it doesn't finish editing
   selUid=null; selBlock=null; swapping=false;
