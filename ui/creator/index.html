@@ -2544,6 +2544,7 @@ function applyTheme(){
    {input,value,set} a text or number box, {run} an action. */
 const nums = (from,to,step=1) => { const a=[]; for(let n=from;n<=to+1e-9;n+=step) a.push([n, n===0.5?'½':String(n)]); return a; };
 function menuTree(){
+  let partsNode = null;   // Arrange bits lives in the Bit menu (Sylvia, 2026-12-11)
   const w = selW(), i = selIndex(), b = w && selBlock!==null ? w.blocks[selBlock] : null;
   const size = curSize(), wide = size==='wide';
   const T = [];
@@ -2675,7 +2676,7 @@ function menuTree(){
       const setPw = (k, v) => all.forEach(t=>{ if(t.kind!==b.kind) return; t.pw = {...(t.pw||{})}; if(v) t.pw[k]=v; else delete t.pw[k]; if(!Object.keys(t.pw).length) delete t.pw; });
       const unit = b.kind==='level' ? 'bar' : 'card';
       const gone = isF ? [] : (PARTS[b.kind]||[]).filter(([k])=>(b.hide||[]).includes(k));
-      K.push({id:'parts', label:'Arrange bits', kids:[
+      partsNode = ({id:'parts', label:'Arrange bits', kids:[
         ...ord.map((k,i)=>({id:'p-'+k, label:`${i+1}. ${name[k]}`, kids:[
           isF && {id:'pname', label:'Name', input:'text', value:name[k], set:v=>{ v=v.trim(); if(!v) return; b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, label:v}:{...p}); delete b.hide; }},
           isF && fp(k)?.kind==='title' && {id:'picon', label:'Icon', choices:[['','Show'],['off','Hide']], cur:fp(k).noIcon?'off':'', set:v=>{ b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, noIcon:!!v||undefined}:{...p}); delete b.hide; }},
@@ -2797,7 +2798,9 @@ function menuTree(){
     K.push({id:'down', label:'Move later', run:()=>moveBlock(1)});
     K.push({id:'delete', label:many?`Delete ${all.length} blocks`:'Delete block', danger:true, close:true, run:()=>deleteSelectedBlocks()});
     T.push({id:'blockset', icon:'block', label:many?'Blocks':'Block', note:many?`${all.length} selected`:(b.name||def.label), kids:[ADD.block, ...K]});
-    const bitG = bitMenu(w, b, many); if(bitG) T.push(bitG);
+    const bitG = bitMenu(w, b, many);
+    if(bitG){ if(partsNode) bitG.kids = [partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(partsNode) T.push({id:'bit', icon:'gem', label:'Bit', note:'Arrange bits', kids:[partsNode]});
   }
   // Accessories: mechanisms that aren't a section, block or bit themselves (scroll bars so far)
   if(w){
@@ -4975,7 +4978,7 @@ function deleteBit(){
   if(t.kind==='picked'){ const items = takeLines(); status(`Deleted ${items.length} ${unitOf(t.b)}${items.length>1?'s':''}.`); }
   else if(t.kind==='item'){ itemSplice(t.b, t.k, 1); if(!t.b.items.length) t.b.items.push(t.b.kind==='chips'?'Tag':t.b.kind==='tiles'?{title:'Label',value:'0'}:'New item'); istClean(t.b); lineSel=null; status(`Deleted ${t.label.split(' · ')[0].toLowerCase()}. Undo brings it back.`); }
   else if(t.b.kind==='files'){ removeFpart(t.b, t.part); status(`Removed the ${t.label.toLowerCase()}.`); }
-  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; status(`Removed the ${t.label.toLowerCase()}. Add it again from Arrange bits › Add a bit.`); }
+  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Arrange bits › Add a bit.`); }
   lastBit = null;
 }
 function renderDeleteMenu(){
