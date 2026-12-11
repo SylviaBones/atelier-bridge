@@ -776,6 +776,19 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .pm-g .lm-none{padding:4px 10px 6px 18px}
 .lm-pg{padding-left:18px}.lm-pg .lk{width:1.1em;text-align:center}.lm-pg .pc{margin-left:auto;color:var(--muted);font-size:.75rem}
 .lm-i.lm-f{padding-left:36px;font-size:.92em}.lm-f .fk{color:var(--muted);font-size:.72rem;margin-left:6px}
+.lm-pg .fa{width:1.1em;text-align:center;color:var(--gold);font-size:.8rem}
+.pgl{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.pgr{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;border:1px solid transparent;background:var(--panel)}
+.pgr.sub{margin-left:26px}.pgr.cur .nm{color:var(--gold);font-weight:600}
+.pgr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgr .grip{cursor:grab;color:var(--muted);user-select:none}
+.pgr.f{background:transparent;color:var(--gold)}.pgr.f input{flex:1;background:transparent;border:0;border-bottom:1px dashed var(--gold-dim);color:var(--gold);font:inherit;padding:2px 0}
+.pgr.f .dash{color:var(--gold-dim)}
+.pgr button{background:none;border:1px solid var(--line);border-radius:6px;color:var(--text);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.pgr button:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold)}.pgr button:disabled{opacity:.3;cursor:default}
+.pgr.drop-b{border-top-color:var(--gold)}.pgr.drop-a{border-bottom-color:var(--gold)}.pgr.dragging{opacity:.4}
+.pgend{margin:0 0 4px 26px;border-top:1px dashed var(--gold-dim);height:0}
+.pglbar{display:flex;align-items:center;gap:8px;justify-content:space-between}.pglbar .btn{white-space:nowrap;flex:none}
 #formPick{margin-top:10px;display:flex;flex-direction:column;gap:6px}#formPick label{display:flex;gap:6px;align-items:center}#formPick .input,#formPick .select{flex:1}
 .pm-foot{border-top:1px solid var(--line);padding-top:2px}.pm-foot .lm-new{border-bottom:0!important;border-radius:6px!important;margin:0}
 .tpick .tlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60vw,600px)}
@@ -1854,7 +1867,7 @@ function newLayout(name, kind){
 let nameMode = null;
 function askName(mode){
   nameMode = mode;
-  const t = {new:['New dashboard','Create'], save:['Name this layout','Save'], saveas:['Duplicate this dashboard','Duplicate'], rename:[`Rename “${openName}”`,'Rename']}[mode];
+  const t = {new:['New dashboard','Create'], save:['Name this layout','Save'], saveas:['Duplicate this dashboard','Duplicate'], rename:[`Rename “${openName}” and arrange pages`,'Save']}[mode];
   $('nameTitle').textContent = t[0]; $('nameOk').textContent = t[1];
   $('nameInput').value = mode==='rename' ? openName : mode==='saveas' && openName ? `${openName} copy` : '';
   $('nameHint').textContent = '';
@@ -1868,29 +1881,101 @@ function paintFormPick(mode){
   if(!cur || (mode!=='saveas' && mode!=='rename')){ fp.hidden = true; fp.innerHTML = ''; return; }
   const pg = pageOf(cur);
   if(mode==='saveas') fp.innerHTML = `<label><input type="radio" name="fpWhere" value="form" checked> A new form of the page “${esc(pg)}” (the arrows step to it)</label><label><input type="radio" name="fpWhere" value="page"> A new page folder of its own</label>`;
-  else { const pages = pagesIn(layoutProject(cur)).map(p=>p.name);
-    fp.innerHTML = `<label><span class="hintx">Page folder</span><input class="input" id="fpPage" list="fpPages" value="${esc(cur.page||'')}" placeholder="Its own (${esc(cur.name)})" autocomplete="off"><datalist id="fpPages">${pages.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist></label>
-      <label><span class="hintx">Kind of form</span><select class="select" id="fpKind"><option value="">None</option>${Object.entries(FORMKINDS).map(([k,v])=>`<option value="${k}" ${cur.fkind===k?'selected':''}>${v}</option>`).join('')}</select></label>
-      <p class="hintx" style="margin:0">Pick another page folder to make this dashboard one of its forms. Leave it empty to give it a folder of its own.</p>`; }
+  else { pgRows = pgBuild(layoutProject(cur));
+    fp.innerHTML = `<label><span class="hintx">Kind of page</span><select class="select" id="fpKind"><option value="">None</option>${Object.entries(FORMKINDS).map(([k,v])=>`<option value="${k}" ${cur.fkind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <div class="pglbar"><span class="hintx">Pages in ${esc(projOf(layoutProject(cur))?.name||'this project')}: drag ⠿ or use the arrows. → makes a sub-page, ← makes it a regular page again.</span><button class="btn small" type="button" id="pgAddF">＋ Folder</button></div>
+      <div class="pgl" id="pgList"></div>`;
+    paintPgList(); }
   fp.hidden = false;
 }
+/* The page list in the rename modal: rows in order, folder headers ({t:'f'}) and pages ({t:'p', sub}).
+   A sub-page belongs to the folder above it; the row right under a folder header is always in it. Saved as
+   doc.page (folder name) and doc.ord (position). Folders without pages are dropped on save. */
+let pgRows = null, pgDrag = null;
+function pgBuild(key){ const rows = [];
+  pagesIn(key).forEach(pg=>{ if(pg.forms.length===1 && pg.forms[0].name===pg.name) rows.push({t:'p', name:pg.name});
+    else { rows.push({t:'f', name:pg.name}); pg.forms.forEach(f=>rows.push({t:'p', name:f.name, sub:true})); } });
+  return rows; }
+function pgNorm(){ pgRows.forEach((r,i)=>{ if(r.t!=='p') return; const prev = pgRows[i-1];
+  if(prev && prev.t==='f') r.sub = true; else if(r.sub && !(prev && prev.t==='p' && prev.sub)) r.sub = false; }); }
+// a block = a regular page, or a folder header with its sub-pages
+const pgBlock = i => { if(pgRows[i].t!=='f') return [i, i+1]; let j = i+1; while(j<pgRows.length && pgRows[j].t==='p' && pgRows[j].sub) j++; return [i, j]; };
+function paintPgList(){ pgNorm();
+  const L = $('pgList'); if(!L) return;
+  L.innerHTML = pgRows.map((r,i)=>{ const next = pgRows[i+1], endF = r.t==='p' && r.sub && !(next && next.t==='p' && next.sub);
+    const btn = (a,t,l,off) => `<button type="button" data-pga="${a}" data-i="${i}" title="${t}" aria-label="${t}" ${off?'disabled':''}>${l}</button>`;
+    if(r.t==='f') return `<div class="pgr f" draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="dash">—</span><input data-pgf="${i}" value="${esc(r.name)}" aria-label="Folder name"><span class="dash">—</span>${btn('up','Move the folder up','↑',i===0)}${btn('down','Move the folder down','↓',pgBlock(i)[1]>=pgRows.length)}${btn('unf','Remove the folder (its pages stay)','✕')}</div>`;
+    return `<div class="pgr p${r.sub?' sub':''}${r.name===openName?' cur':''}" draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>${btn('out','Make it a regular page','←',!r.sub)}${btn('in','Make it a sub-page','→',r.sub)}${btn('up','Move up','↑',i===0)}${btn('down','Move down','↓',i===pgRows.length-1)}</div>` + (endF ? '<div class="pgend" aria-hidden="true"></div>' : ''); }).join('') || '<p class="hintx">No pages yet.</p>';
+}
+function pgMoveRows(from, to, n){ const part = pgRows.splice(from, n); if(to>from) to -= n; pgRows.splice(to, 0, ...part); return to; }
+function pgAct(a, i){ const r = pgRows[i]; if(!r) return;
+  if(r.t==='f'){ const [s,e] = pgBlock(i);
+    if(a==='up' && s>0){ let k = s-1; if(pgRows[k].t==='p' && pgRows[k].sub){ while(k>0 && !(pgRows[k].t==='f')) k--; } pgMoveRows(s, k, e-s); }
+    if(a==='down' && e<pgRows.length){ const [, e2] = pgBlock(e); pgMoveRows(s, e2, e-s); }
+    if(a==='unf'){ for(let k=s+1;k<e;k++) pgRows[k].sub = false; pgRows.splice(s,1); } }
+  else {
+    if(a==='up' && i>0){ const prev = pgRows[i-1];
+      if(r.sub){ if(prev.t==='f'){ pgRows.splice(i,1); pgRows.splice(i-1,0,{...r, sub:false}); } else pgMoveRows(i, i-1, 1); }
+      else if(prev.t==='p' && prev.sub){ r.sub = true; pgMoveRows(i, i-1, 1); }   // steps into the folder above, as its last page
+      else if(prev.t==='p') pgMoveRows(i, i-1, 1);
+      else { pgMoveRows(i, i-1, 1); } }
+    if(a==='down' && i<pgRows.length-1){ const next = pgRows[i+1];
+      if(r.sub && !(next.t==='p' && next.sub)){ r.sub = false; }                      // steps out under the folder
+      else if(next.t==='f'){ pgRows.splice(i,1); pgRows.splice(i+1,0,{...r, sub:true}); }   // steps into the folder below, as its first page
+      else pgMoveRows(i, i+2, 1); }
+    if(a==='out' && r.sub){ const f = (()=>{ let k = i; while(k>0 && pgRows[k].t!=='f') k--; return k; })(); const [, e] = pgBlock(f); r.sub = false; pgMoveRows(i, e, 1); }
+    if(a==='in' && !r.sub){ const prev = pgRows[i-1];
+      if(prev && ((prev.t==='p' && prev.sub) || prev.t==='f')) r.sub = true;
+      else { pgRows.splice(i, 0, {t:'f', name:pgFreeName()}); pgRows[i+1].sub = true; } } }
+  paintPgList(); }
+const pgFreeName = () => { let n = 'New folder', k = 2; while(pgRows.some(r=>r.name===n)) n = `New folder ${k++}`; return n; };
+$('formPick').addEventListener('click', e=>{
+  if(e.target.closest('#pgAddF')){ pgRows.push({t:'f', name:pgFreeName()}); paintPgList(); $('pgList').querySelector(`[data-pgf="${pgRows.length-1}"]`)?.select(); return; }
+  const b = e.target.closest('[data-pga]'); if(b && !b.disabled) pgAct(b.dataset.pga, +b.dataset.i); });
+$('formPick').addEventListener('input', e=>{ const f = e.target.closest('[data-pgf]'); if(f) pgRows[+f.dataset.pgf].name = f.value; });
+$('formPick').addEventListener('keydown', e=>{ if(e.target.closest('[data-pgf]') && e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); e.target.blur(); } });
+$('formPick').addEventListener('dragstart', e=>{ const r = e.target.closest?.('.pgr'); if(!r || e.target.closest('input')) return; pgDrag = +r.dataset.i; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', String(pgDrag)); }catch(_){} });
+$('formPick').addEventListener('dragover', e=>{ const r = e.target.closest?.('.pgr'); if(pgDrag==null || !r) return; e.preventDefault();
+  const below = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
+  $('pgList').querySelectorAll('.drop-a,.drop-b').forEach(x=>x.classList.remove('drop-a','drop-b')); r.classList.add(below?'drop-a':'drop-b'); });
+$('formPick').addEventListener('dragend', ()=>{ pgDrag = null; $('pgList')?.querySelectorAll('.drop-a,.drop-b,.dragging').forEach(x=>x.classList.remove('drop-a','drop-b','dragging')); });
+$('formPick').addEventListener('drop', e=>{ const r = e.target.closest?.('.pgr'); if(pgDrag==null || !r) return; e.preventDefault();
+  const from = pgDrag, at = +r.dataset.i, below = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2; pgDrag = null;
+  const src = pgRows[from], tgt = pgRows[at]; const [s, en] = pgBlock(from), n = en - s;
+  let to = below ? (tgt.t==='f' ? at+1 : at+1) : at;
+  if(src.t==='f'){ if(tgt.t==='p' && tgt.sub){ let k = at; while(k>0 && pgRows[k].t!=='f') k--; to = below ? pgBlock(k)[1] : k; } else if(below && tgt.t==='f') to = pgBlock(at)[1];
+    if(to>s && to<en){ paintPgList(); return; } pgMoveRows(s, to, n); }
+  else { src.sub = (tgt.t==='p' && tgt.sub) || (below && tgt.t==='f');
+    if(!below && tgt.t==='p' && tgt.sub && pgRows[at-1]?.t==='f') src.sub = true;
+    if(to!==from && to!==from+1) pgMoveRows(from, to, 1); }
+  paintPgList(); });
+// check the folders before saving: a name each, and none that clash with a page outside them
+function pgProblem(){ pgNorm(); const seen = new Set(), loose = new Set(pgRows.filter(r=>r.t==='p' && !r.sub).map(r=>r.name));
+  for(const [i,r] of pgRows.entries()){ if(r.t!=='f') continue; const nm = r.name.trim(); if(!nm) return 'Give every folder a name.';
+    if(seen.has(nm)) return `There are two folders called “${nm}”.`; if(loose.has(nm)) return `“${nm}” is already the name of a page outside it. Pick another folder name.`; seen.add(nm); }
+  return ''; }
+async function pgApply(also){ let folder = null; const writes = also ? [also] : [];
+  pgRows.forEach((r,i)=>{ if(r.t==='f'){ folder = r.name.trim(); return; } const d = saved[r.name]; if(!d) return;
+    const pg = r.sub ? folder : null, was = JSON.stringify([d.page||null, d.ord??null, d.fi??null]);
+    if(pg) d.page = pg; else delete d.page; d.ord = i; delete d.fi;
+    if(JSON.stringify([d.page||null, d.ord, null])!==was && !writes.includes(d)) writes.push(d); });
+  await Promise.all(writes.map(d=>saveMeta(d.name, d))); return writes.length; }
 async function nameOk(){
   const to = $('nameInput').value.trim();
   if(!to){ $('nameHint').textContent = 'Type a name first.'; return; }
   if(saved[to] && to!==openName){ $('nameHint').textContent = `There's already a layout called “${to}”. Pick another name.`; return; }
+  if(nameMode==='rename' && pgRows){ const pr = pgProblem(); if(pr){ $('nameHint').textContent = pr; return; } }
   $('nameDlg').close();
   if(saved[to] && nameMode==='new'){ $('nameHint').textContent = `There's already a layout called “${to}”. Pick another name.`; return; }
   if(nameMode==='new'){ $('nameDlg').close(); await newLayout(to, newKind); status(`Made the new ${KINDS[newKind].label.toLowerCase()} “${to}”. Add sections from the Section menu.`); return; }
   if(nameMode==='rename'){
-    const pgIn = $('fpPage') ? $('fpPage').value.trim() : null, kd = $('fpKind') ? $('fpKind').value : null;
-    const was = openName; await doRename(was, to); const doc = saved[to]; if(!doc) return;
-    if(pgIn!==null){ const tgt = pgIn && pgIn!==to ? pgIn : '';
-      if(tgt !== (doc.page && doc.page!==to ? doc.page : '')){
-        if(tgt){ const sib = Object.values(saved).filter(x=>x!==doc && layoutProject(x)===layoutProject(doc) && pageOf(x)===tgt); doc.page = tgt; doc.fi = Math.max(-1, ...sib.map(x=>x.fi||0)) + 1; }
-        else { delete doc.page; delete doc.fi; } }
-      if(kd) doc.fkind = kd; else delete doc.fkind;
-      await saveMeta(to); renderPicker();
-      status(doc.page ? `“${to}” is now in the page folder “${doc.page}” (form ${formsOf(doc).indexOf(doc)+1} of ${formsOf(doc).length}).` : `“${to}” has a page folder of its own.`); }
+    const kd = $('fpKind') ? $('fpKind').value : null, was = openName;
+    const cur = saved[was]; let kindCh = false;
+    if(cur && kd!==null && (cur.fkind||'')!==kd){ if(kd) cur.fkind = kd; else delete cur.fkind; kindCh = true; }
+    const moved = pgRows ? await pgApply(kindCh ? cur : null) : 0; pgRows = null;
+    if(kindCh && !moved) await saveMeta(was, cur);
+    await doRename(was, to, cur); renderPicker();
+    status(to!==was ? `Renamed “${was}” to “${to}”.` : moved ? `Saved the changes.` : 'Nothing changed.');
     return; }
   if(nameMode==='saveas' && openName && saved[openName]){
     const where = document.querySelector('input[name="fpWhere"]:checked')?.value || 'form', cur = saved[openName];
@@ -1903,15 +1988,15 @@ async function nameOk(){
 }
 $('nameOk').addEventListener('click', nameOk);
 $('kindPick').addEventListener('click', e=>{ const b = e.target.closest('[data-kind]'); if(!b) return; newKind = b.dataset.kind; paintKinds(); $('nameInput').focus(); });
-$('nameCancel').addEventListener('click',()=>$('nameDlg').close());
+$('nameCancel').addEventListener('click',()=>{ pgRows = null; $('nameDlg').close(); });
 $('nameInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); nameOk(); } });
 $('renameBtn').addEventListener('click',()=>{
   if(!openName || !saved[openName]){ status('Open a saved layout first, then rename it.'); return; }
   askName('rename');
 });
-async function doRename(from, to){
+async function doRename(from, to, src){
   if(to===from) return;
-  const doc = {...clone(saved[from]), name:to, updatedAt:new Date().toISOString()};
+  const doc = {...clone(src||saved[from]), name:to, updatedAt:new Date().toISOString()};
   if(!doc.page && Object.values(saved).some(x=>x.name!==from && x.page===from && layoutProject(x)===layoutProject(doc))) doc.page = from;
   try{
     if(col){
@@ -3008,10 +3093,14 @@ addEventListener('resize',()=>{ if(flyPath.length) renderFly(); });
 let pageIdx = -1;
 const FORMKINDS = {screen:'Screen', stage:'Stage', layout:'Layout', theme:'Theme'};
 const pageOf = l => l?.page || l?.name;
-const formSort = (a,b) => (a.fi||0)-(b.fi||0) || String(a.name).localeCompare(String(b.name));
+const ordOf = x => x.ord ?? 1e9;
+const formSort = (a,b) => ordOf(a)-ordOf(b) || (a.fi||0)-(b.fi||0) || String(a.name).localeCompare(String(b.name));
 const formsOf = l => l ? Object.values(saved).filter(x=>layoutProject(x)===layoutProject(l) && pageOf(x)===pageOf(l)).sort(formSort) : [];
 const pagesIn = key => { const m = new Map(); Object.values(saved).filter(x=>layoutProject(x)===key).forEach(x=>{ const p = pageOf(x); if(!m.has(p)) m.set(p, []); m.get(p).push(x); });
-  return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name, L])=>({name, forms:L.sort(formSort)})); };
+  return [...m.entries()].map(([name, L])=>({name, forms:L.sort(formSort)})).sort((a,b)=>ordOf(a.forms[0])-ordOf(b.forms[0]) || a.name.localeCompare(b.name)); };
+// folders folded in the project menu (key|folder), kept in this browser
+const foldedSet = (()=>{ try{ return new Set(JSON.parse(localStorage.getItem('atelier-folded')||'[]')); }catch(_){ return new Set(); } })();
+const foldKeep = () => { try{ localStorage.setItem('atelier-folded', JSON.stringify([...foldedSet])); }catch(_){} };
 const savedList = () => formsOf(saved[openName]);
 function renderPager(){
   const L = savedList(), cur = openName;
@@ -3029,7 +3118,7 @@ function flip(d){
   const f = L[pageIdx]; status(`Form ${pageIdx+1} of ${L.length}: “${f.name}”${f.fkind&&FORMKINDS[f.fkind]?` (${FORMKINDS[f.fkind]})`:''}.`);
 }
 let nextMeta = null;   // page folder for the next new save (Save as new › a new form of this page)
-async function saveMeta(name){ const doc = saved[name]; if(!doc) return;
+async function saveMeta(name, d){ const doc = d || saved[name]; if(!doc) return;
   try{ if(col) await col.doc(slug(name)).set(doc); else localSave(); }catch(err){ status(`Couldn't save “${name}”: ${err?.message||err?.code||'unknown error'}.`); } }
 $('pagePrev').addEventListener('click',()=>flip(-1));
 $('pageNext').addEventListener('click',()=>flip(1));
@@ -3426,8 +3515,8 @@ function renderProjMenu(){
     const names = Object.keys(saved).filter(n=>layoutProject(saved[n])===p.key).sort();
     const pages = pagesIn(p.key);
     const pageHTML = pg => pg.forms.length===1 && pg.forms[0].name===pg.name ? dash(pg.name)
-      : `<button class="lm-i lm-pg" role="option" data-open="${esc((pg.forms.find(f=>f.name===cur)||pg.forms[0]).name)}" title="Page folder: ${pg.forms.length} form${pg.forms.length>1?'s':''}"><span class="lk">📁</span><span class="nm">${esc(pg.name)}</span><span class="pc">${pg.forms.length}</span></button>`
-        + pg.forms.map((f,i)=>`<button class="lm-i lm-f" role="option" aria-selected="${f.name===cur && layoutProject(f)===curProject}" data-open="${esc(f.name)}"><span class="nm">${i+1}. ${esc(f.name)}</span>${f.fkind&&FORMKINDS[f.fkind]?`<span class="fk">${FORMKINDS[f.fkind]}</span>`:''}${f.starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`).join('');
+      : (fk => `<button class="lm-i lm-pg" role="option" data-fold="${esc(fk)}" aria-expanded="${!foldedSet.has(fk)}" title="${foldedSet.has(fk)?'Unfold':'Fold'} this folder (${pg.forms.length} page${pg.forms.length>1?'s':''})"><span class="fa">${foldedSet.has(fk)?'▸':'▾'}</span><span class="nm">${esc(pg.name)}</span><span class="pc">${pg.forms.length}</span></button>`)(p.key+'|'+pg.name)
+        + (foldedSet.has(p.key+'|'+pg.name) ? '' : pg.forms.map((f,i)=>`<button class="lm-i lm-f" role="option" aria-selected="${f.name===cur && layoutProject(f)===curProject}" data-open="${esc(f.name)}"><span class="nm">${esc(f.name)}</span>${f.fkind&&FORMKINDS[f.fkind]?`<span class="fk">${FORMKINDS[f.fkind]}</span>`:''}${f.starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`).join(''));
     return `<div class="pm-g${p.key===curProject?' cur':''}"><div class="pm-h"><button class="lm-i lm-proj" role="option" data-proj="${p.key}" title="Switch to ${esc(p.name)}"><span class="nm">${esc(p.name)}</span>${p.skills?'<span class="pk" title="Has a skill tree">🌳</span>':''}<span class="pc">${names.length}</span></button><button class="pm-e" type="button" data-pedit="${p.key}" title="Project settings" aria-label="Settings for ${esc(p.name)}"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>`
       + (pages.length ? pages.map(pageHTML).join('') : '<div class="lm-none">No dashboards yet.</div>') + '</div>';
   }).join('')
@@ -3443,6 +3532,7 @@ $('projMenu').addEventListener('click',e=>{
   if(e.target.closest('[data-new]')){ showMenu(false); askName('new'); return; }
   if(e.target.closest('[data-newproj]')){ showMenu(false); openProjDlg(null); return; }
   const pe = e.target.closest('[data-pedit]'); if(pe){ showMenu(false); openProjDlg(pe.dataset.pedit); return; }
+  const fd = e.target.closest('[data-fold]'); if(fd){ const k = fd.dataset.fold; foldedSet.has(k) ? foldedSet.delete(k) : foldedSet.add(k); foldKeep(); renderProjMenu(); $('projMenu').querySelector(`[data-fold="${CSS.escape(k)}"]`)?.focus(); return; }
   const pr = e.target.closest('[data-proj]'); if(pr){ showMenu(false); switchProject(pr.dataset.proj); return; }
   const it = e.target.closest('[data-open]'); if(!it) return;
   const v = it.dataset.open; showMenu(false); if(!saved[v]) return;
