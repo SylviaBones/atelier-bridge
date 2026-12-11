@@ -5628,7 +5628,37 @@ function itemToMd(s){
 }
 const skillsToMd = list => ['# Atelier skill tree', '', 'Exported from the Dashboard Creator. Each note starts at its own "file" line.', '', ...list.map(s=>`<!-- file: ${s.name}.md -->\n${itemToMd(s)}`)].join('\n');
 const SKILL_SAMPLE = parseMdBundle(SKILL_SAMPLE_MD).items;
-const skillsAll = () => SKILLS || SKILL_SAMPLE;
+/* Skills live in Files (Sylvia, 2026-12-11): every row of a Files note whose type is skill (or whose idTag starts
+   with sk-) is a skill, e.g. the Skill file. The Skills tab reads and edits those rows. Its own store keeps only what
+   isn't a skill note: coursework, and where nodes sit in Free layout. With no skill rows in Files, it falls back
+   to its own list as before. */
+const isSkillRow = c => lc(c?.vals?.type)==='skill' || /^sk-/i.test(String(c?.vals?.idTag||''));
+const skillFiles = () => { try{ return (MDS||[]).filter(m=>m && m.key!=='_folders' && (m.inst||[]).some(isSkillRow)); }catch(_){ return []; } };
+const listIn = v => (Array.isArray(v) ? v : String(v??'').split(/,\s*|\n/)).map(x=>linkName(String(x).trim())).filter(Boolean);
+function fileSkills(){ const out = [];
+  skillFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(!isSkillRow(c)) return; const v = c.vals||{};
+    out.push({name:c.name, type:'skill', ...(String(v.idTag||'').trim() ? {idTag:String(v.idTag).trim()} : {}), domain:String(v.domain||''), level:String(v.level||'').trim().toUpperCase(),
+      state:lc(v.state)||'dormant', xp:Math.max(0, +v.xp||0), parent:linkName(String(v.parent||'')), prerequisites:listIn(v.prerequisites), planet:String(v.planet||''), note:String(v.note||''), _src:{file:m.key, id:c.id}}); }));
+  return out; }
+const skillsInFiles = () => fileSkills().length>0;
+const skillsAll = () => { const fs = fileSkills(); if(!fs.length) return SKILLS || SKILL_SAMPLE;
+  const st = SKILLS || [], posBy = new Map(st.filter(x=>x.type==='skill' && x.pos).map(x=>[lc(x.name), x.pos]));
+  return [...fs.map(x=>posBy.has(lc(x.name)) ? {...x, pos:posBy.get(lc(x.name))} : x), ...st.filter(x=>x.type==='coursework' || x.type==='project')]; };
+// write skills back to their Files rows; a new skill becomes a new row of the first skill file
+function saveSkillRows(list){
+  const files = skillFiles(); if(!files.length) return;
+  const sk = list.filter(x=>x.type==='skill'), byId = new Map(sk.filter(x=>x._src).map(x=>[x._src.id, x]));
+  const put = (vals, x) => { const v = {...vals, type:vals.type||'skill', idTag:skTag(x), domain:x.domain||'', level:x.level||'', state:x.state||'dormant', xp:String(+x.xp||0)};
+    if(x.parent || 'parent' in vals) v.parent = x.parent||''; if((x.prerequisites||[]).length || 'prerequisites' in vals) v.prerequisites = (x.prerequisites||[]).join(', ');
+    if(x.planet || 'planet' in vals) v.planet = x.planet||''; if(x.note || 'note' in vals) v.note = x.note||'';
+    Object.keys(v).forEach(k=>{ if(v[k]==='' && !(k in vals)) delete v[k]; }); return v; };
+  files.forEach((m, fi)=>{
+    let inst = (m.inst||[]).flatMap(c=>{ if(!isSkillRow(c)) return [c]; const x = byId.get(c.id); return x ? [{...c, name:x.name, vals:put(c.vals||{}, x)}] : []; });
+    if(fi===0) sk.filter(x=>!x._src).forEach(x=>inst.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:x.name, vals:put({}, x)}));
+    let text = m.text||''; const need = ['parent','prerequisites'].filter(k=>inst.some(c=>isSkillRow(c) && c.vals?.[k]) && !new RegExp('^'+k+':', 'm').test(text));
+    if(need.length) text = text.replace(/^(---[\s\S]*?\n)(---)/, (all, a, b)=>a + need.map(k=>k+':\n').join('') + b);
+    if(JSON.stringify(inst)!==JSON.stringify(m.inst||[]) || text!==(m.text||'')) saveMd({...m, inst, text}); });
+}
 const skillsOnly = () => skillsAll().filter(s=>s.type!=='project' && s.type!=='coursework');
 /* Skills are read by tags (Sylvia, 2026-12-11). Each skill has an idTag "sk-" + camelCase name (sk-projectManagement),
    auto from the name until one is typed. A project uses a skill when its tags (any note in Files with a tags property,
@@ -5651,6 +5681,8 @@ const projectNames = () => tagProjects().map(p=>p.name);
 const skillsForProject = p => { const tp = tagProjects().find(x=>lc(x.name)===lc(p)); return tp ? skillsOnly().filter(s=>tp.tags.has(lc(skTag(s)))) : []; };
 const projectsForSkill = s => tagProjects().filter(p=>p.tags.has(lc(skTag(s))));
 function saveSkills(list, quiet){
+  if(skillsInFiles()){ saveSkillRows(list);
+    list = [...list.filter(x=>x.type==='coursework' || x.type==='project'), ...list.filter(x=>x.type==='skill' && x.pos).map(x=>({name:x.name, type:'skill', pos:x.pos}))]; }
   SKILLS = list;
   clearTimeout(skSaveT);
   skSaveT = setTimeout(async()=>{ try{ if(skillsCol) await skillsCol.doc('_all').set({items:SKILLS, at:Date.now()}); else localStorage.setItem('atelier-skills', JSON.stringify(SKILLS)); }catch(_){ status("Couldn't save the skills."); } }, 350);
@@ -5799,7 +5831,7 @@ function renderSkillView(){
   renderSkillMap();
   $('skTidy').hidden = !skFree;
   const n = skillsOnly().length, p = projectNames().length, c = coursesAll().length;
-  $('skNote').textContent = `${n} skill${n===1?'':'s'} · ${p} project${p===1?'':'s'} tagged · ${c} coursework${SKILLS?'':' · practice notes (nothing saved yet)'}`;
+  $('skNote').textContent = `${n} skill${n===1?'':'s'}${skillsInFiles() ? ` from Files (${skillFiles().map(m=>m.name).join(', ')})` : ''} · ${p} project${p===1?'':'s'} tagged · ${c} coursework${SKILLS||skillsInFiles()?'':' · practice notes (nothing saved yet)'}`;
   renderSkillEd();
 }
 function renderSkillMap(vb){
@@ -5845,7 +5877,7 @@ function renderSkillEd(){
   const notMine = new Set([s.name, ...descendants(s.name)]);
   const parents = [['','— (top-level branch)'], ...skillsOnly().filter(x=>!notMine.has(x.name)).map(x=>[x.name, x.name])];
   const tagList = (k, cls) => (s[k]||[]).map((x,i)=>`<span class="tag ${cls}">${esc(x)}<button type="button" data-skdel="${k}" data-ski="${i}" aria-label="Remove ${esc(x)}">✕</button></span>`).join('');
-  $('skEd').innerHTML = `<h4><span class="sk-dot sk-${esc(s.state||'dormant')}"></span> Skill</h4>
+  $('skEd').innerHTML = `<h4><span class="sk-dot sk-${esc(s.state||'dormant')}"></span> Skill</h4>${s._src ? `<p class="hintx">From Files: ${esc(MDS.find(m=>m.key===s._src.file)?.name||'')} › ${esc(s.name)}. Changes here save to that row.</p>` : ''}
     <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
     <label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="${esc(skTag({name:s.name}))} (from the name)"></label>
     <label>Grows from (parent)<select class="select" data-ske="parent">${skOpt(parents, s.parent)}</select></label>
@@ -5869,7 +5901,7 @@ const freeName = base => { let n = base, k = 2; while(skillByName(n)) n = `${bas
 // coursework keeps skill tags: when a tag changes (a new idTag, or a rename that changes the auto tag), they follow
 function retagCourses(list, from, to){ if(!from || !to || lc(from)===lc(to)) return; list.forEach(c=>{ if(c.type!=='coursework') return; CW_KINDS.forEach(([k])=>{ if(c[k]) c[k] = c[k].map(t=>lc(t)===lc(from) ? to : t); }); }); }
 function renameSkill(list, from, to){
-  { const it = list.find(x=>lc(x.name)===lc(from)); if(it && it.type==='skill' && !it.idTag) retagCourses(list, skTag({name:from}), skTag({name:to})); }
+  { const it = list.find(x=>lc(x.name)===lc(from)); if(it && it.type==='skill' && (!it.idTag || lc(it.idTag)===lc(skTag({name:from})))){ const nt = skTag({name:to}); retagCourses(list, skTag(it), nt); if(it.idTag) it.idTag = nt; } }  // a tag that came from the name follows the new name
   list.forEach(x=>{ if(lc(x.name)===lc(from)) x.name = to; if(lc(x.parent)===lc(from)) x.parent = to;
     ['projects','prerequisites'].forEach(k=>{ if(x[k]) x[k] = x[k].map(y=>lc(y)===lc(from)?to:y); }); });
   widgets.forEach(w=>w.blocks.forEach(b=>{ if(lc(b.root)===lc(from)) b.root = to; if(lc(b.project)===lc(from)) b.project = to; }));
@@ -6242,7 +6274,7 @@ function foldersHere(){ const list = []; Object.values(MDFOLD||{}).forEach(l=>(l
 let mdfSaving = 0;
 async function saveFolders(){ mdfSaving++; try{ if(mdCol) await mdCol.doc('_folders').set({key:'_folders', folders:MDFOLD}); else localStorage.setItem('atelier-mdfolders', JSON.stringify(MDFOLD)); }catch(_){ status("Couldn't save the folders."); }  finally{ mdfSaving--; } }
 const mdsHere = () => MDS;
-function setMds(list){ const fd = list.find(m=>m && m.key==='_folders'); if(fd && !mdfSaving) MDFOLD = fd.folders||{}; else if(!mdCol){ try{ MDFOLD = JSON.parse(localStorage.getItem('atelier-mdfolders')||'{}')||{}; }catch(_){} } MDS = list.filter(m=>m && m.key && m.name); noteSources(); if(curTab==='files') renderFiles(); if($('bayDlg').open && curTab==='conns'){ renderBay(); drawCables(); }  migrateTpl().then(seedPtrs); }
+function setMds(list){ const fd = list.find(m=>m && m.key==='_folders'); if(fd && !mdfSaving) MDFOLD = fd.folders||{}; else if(!mdCol){ try{ MDFOLD = JSON.parse(localStorage.getItem('atelier-mdfolders')||'{}')||{}; }catch(_){} } MDS = list.filter(m=>m && m.key && m.name); noteSources(); if(curTab==='files') renderFiles(); if($('bayDlg').open && curTab==='conns'){ renderBay(); drawCables(); } if(curTab==='skills' && !$('skEd')?.contains(document.activeElement) && !skDrag){ try{ renderSkillView(); }catch(_){} } migrateTpl().then(seedPtrs); }
 /* 2026-12-07: the links between Sylvia's files, set once as property pointers (she can change them in each property's ✎ window) */
 const PTR_SEED = {'pov-skill-ui-design':{projects:{type:'tags', to:{file:'md:pov-trc-obsidian', prop:'idTag'}}}, 'pov-trc-obsidian':{pmLink:{to:{file:'md:pm-projects', prop:'title'}}},
   'pm-tasks':{projectId:{to:{file:'md:pm-projects', prop:'title'}}}, 'pm-milestones':{projectId:{to:{file:'md:pm-projects', prop:'title'}}}, 'pm-subtasks':{projectId:{to:{file:'md:pm-projects', prop:'title'}}},
