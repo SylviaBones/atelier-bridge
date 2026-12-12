@@ -729,6 +729,9 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .ft{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
 .fs{font-size:.75rem;color:var(--muted)}
 .tile>.fpart{padding-left:0;padding-right:0}.ficon{color:var(--gold);padding:4px 10px;display:flex;align-items:center}.ficon .svg{width:20px;height:20px}.tile>.ficon{padding:2px 0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
+.fring{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}.fring .ring{--rsz:72px}.fring .rv{font-size:.8rem;font-weight:600;white-space:nowrap}.fring .rn{font-size:.72rem;color:var(--muted);text-align:center}
+.cdup{position:absolute;top:2px;right:26px;z-index:3;font-size:12px;line-height:1;padding:3px 4px;border-radius:5px;color:var(--muted);background:var(--hull);border:1px solid var(--line);cursor:copy;opacity:0;user-select:none}
+.w.sel .tile:hover>.cdup,.w.sel .filebox:hover>.cdup,.blk.bsel .tile>.cdup,.blk.bsel .filebox>.cdup{opacity:1}.cdup:hover{color:var(--gold);border-color:var(--gold)}
 .ftext{padding:4px 10px;font-size:.8rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ftags{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 6px;min-width:0}.ftags .chip{font-size:.7rem;padding:1px 8px}.ftags>[data-f]{font-size:.75rem;color:var(--violet)}
 .fbody+.fbody{padding-top:2px}
@@ -1542,9 +1545,9 @@ const partVars = b => (!PARTS[b.kind] || b.kind==='files') ? '' : (b.parts ? par
 const PART_OF = {tiles:{title:'tt',value:'tv',note:'tn'}, files:{title:'fbody',sub:'fbody',type:'ffoot',date:'ffoot'}, level:{text:'lt',note:'ln'}};
 /* ---------- File cards made of adjustable bits: b.fparts = [{key, kind, label, noIcon}] (absent = the three classic bits) ---------- */
 const FPARTS_DEF = [{key:'thumb',kind:'thumb',label:'Picture'},{key:'fbody',kind:'title',label:'Name'},{key:'ffoot',kind:'meta',label:'Type and date'}];
-const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips'};
+const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips', ring:'Level ring'};
 const fpartsOf = b => (b.fparts || FPARTS_DEF.filter(p=>!(b.hide||[]).includes(p.key)));
-const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta') ? [p.key, p.key+'2'] : [p.key];
+const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta'||p.kind==='ring') ? [p.key, p.key+'2'] : [p.key];
 // Stat tiles / Cards can take extra bits too (Sylvia, 2026-12-11): b.xparts = [{key, kind, label}], same kinds as file boxes
 const xpartsOf = b => b?.kind==='tiles' ? (b.xparts||[]) : [];
 const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : [...(PARTS[b?.kind]||[]), ...xpartsOf(b).map(p=>[p.key,p.label])];
@@ -1564,6 +1567,7 @@ function fillPart(f, p){   // random sample content for one bit of one card
   else if(p.kind==='meta'){ f[a] = [pick(R_TAGS), pick(R_TAGS)].join(' · '); f[c] = Math.random()<.5 ? rDate() : `${1+Math.floor(Math.random()*4)} files`; }
   else if(p.kind==='text') f[a] = pick(R_TEXT);
   else if(p.kind==='icon') f[a] = pick(['star','spark','folder','bookmark','compass','key','paintbrush'].filter(k=>ICON[k]).concat(['star']));
+  else if(p.kind==='ring'){ const mx = pick([50,100,100,200]); f[a] = `${Math.floor(mx*(.15+Math.random()*.75))} / ${mx}`; f[c] = pick(['Lv 2','Lv 3','XP','this week','to next level']); }
   else if(p.kind==='tags') f[a] = [...new Set([pick(R_TAGS), pick(R_TAGS), pick(R_TAGS)])].slice(0, 1+Math.floor(Math.random()*3)).join(', ');
 }
 function randomizeCards(b){
@@ -1571,6 +1575,8 @@ function randomizeCards(b){
   else if(b.kind==='tiles') b.items.forEach(t=>{ t.title = pick(['XP','Gems','Tasks','Streak','Hours','Projects','Skills','Notes']); t.value = String(Math.floor(Math.random()*500)); if(t.note!=null || Math.random()<.4) t.note = pick(['this week','today','so far','+12%']); });
   else if(b.kind==='level'){ b.max = b.max||100; b.value = Math.floor(Math.random()*b.max); }
 }
+function ringPct(v){ const m = /(-?[\d.,]+)\s*(?:\/|of)\s*([\d.,]+)/.exec(String(v??'')); const n = x => parseFloat(String(x).replace(/,/g,''));
+  const pct = m ? (n(m[2])>0 ? n(m[1])/n(m[2])*100 : 0) : (parseFloat(String(v??'').replace(/[^\d.\-]/g,'')) || 0); return Math.max(0, Math.min(100, pct)); }
 function fpartHTML(b, p, f, fi, i){
   const pw = b.pw?.[p.key], st = ` data-part="${p.key}" style="order:${i};flex:${pw?pwFlex(pw):'0 0 100%'}"`, [a, c] = fpFields(p);
   if(p.kind==='thumb') return `<div class="thumb fpart t${fi%6}"${f.pic ? st.replace('style="', `style="background:center/cover no-repeat url('${esc(f.pic)}');`) : st}></div>`;
@@ -1578,6 +1584,9 @@ function fpartHTML(b, p, f, fi, i){
   if(p.kind==='meta') return `<div class="ffoot fpart"${st}><span ${ed('items.'+fi+'.'+a,'detail')}>${esc(f[a]??'')}</span><span ${ed('items.'+fi+'.'+c,'detail')}>${esc(f[c]??'')}</span></div>`;
   if(p.kind==='icon') return `<div class="ficon fpart"${st}>${ic(f[a]||'star')}</div>`;
   if(p.kind==='text') return `<div class="ftext fpart"${st}><span ${ed('items.'+fi+'.'+a,'text')}>${esc(f[a]??'')}</span></div>`;
+  if(p.kind==='ring'){ const pct = ringPct(f[a]), C = 2*Math.PI*42;   // value "34 / 50" (or a plain number out of 100) fills the ring
+    return `<div class="fring fpart"${st}><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rtrack" cx="50" cy="50" r="42"/><circle class="rfill" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-pct/100)).toFixed(2)}"/></svg>
+      <div class="rin"><div class="rv" ${ed('items.'+fi+'.'+a,'value, e.g. 34 / 50')}>${esc(f[a]??'')}</div></div></div><div class="rn" ${ed('items.'+fi+'.'+c,'note')}>${esc(f[c]??'')}</div></div>`; }
   if(p.kind==='tags') return `<div class="ftags fpart"${st}>${editing ? `<span ${ed('items.'+fi+'.'+a,'tags, comma separated')}>${esc(f[a]??'')}</span>` : String(f[a]||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`;
   return '';
 }
@@ -1670,7 +1679,7 @@ function blockHTML(b,bi,cols){
       inner = `${b.text?`<div class="lt" ${ed('text','Level name')}>${esc(b.text)}</div>`:''}<div class="xp"><i style="width:${pct}%"></i></div>
         <div class="ln">${Number(b.value).toLocaleString()} / ${Number(b.max).toLocaleString()} <span ${ed('note','note')}>${esc(b.note)}</span></div>`; break;
     }
-    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
+    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="cdup" data-dup="${ti}" role="button" title="Duplicate this card">⧉</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
         <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
@@ -1690,7 +1699,7 @@ function blockHTML(b,bi,cols){
         <div class="dditems">${b.items.map((c,ci)=>lineHTML(c,ci)).join('')}</div>`; break;
     case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
     case 'files': { const fps = fpartsOf(b), ord = partOrder(b);
-      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
+      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="cdup" data-dup="${fi}" role="button" title="Duplicate this card">⧉</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
   }
   const w = Math.min(b.w||cols, cols);
   const x = b.x!=null ? Math.max(0, Math.min(b.x, cols-w)) : null;
@@ -1863,6 +1872,7 @@ function autoMark(){ const sb = $('saveBtn'); if(sb) sb.classList.toggle('unsave
 function autoSoon(){ autoMark(); if(!autoOn || autoHold || !openName || !saved[openName]) return; clearTimeout(autoT);
   autoT = setTimeout(async()=>{ if(!autoOn || autoHold || !openName || !widgets.length) return; const now = snapNow(); if(now===autoBase) return;
     if(document.activeElement?.isContentEditable) { autoSoon(); return; }   // wait until typing in a bit is finished
+    if(liveOn) { autoSoon(); return; }   // the live view is open: save the design once it closes, never its filled copies
     await doSave(openName, true); }, 1500); }
 function autoBtnState(){ const b = $('autoBtn'); if(!b) return; b.setAttribute('aria-pressed', autoOn); b.title = autoOn ? 'Autosave: on. Changes to a named dashboard save themselves a moment after you stop. Click to turn it off.' : 'Autosave: off. Click to turn it on.'; }
 /* A draft of what's on screen is kept in this browser, so a reload (for example when a new version of
@@ -2766,6 +2776,7 @@ function menuTree(){
                 ...[['tt','Label'],['tv','Value'],['tn','Note']].filter(([k])=>(b.hide||[]).includes(k)).map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, k); }); status(`Added ${l} to every card. Click it to change it.`); }})),
                 ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ if(kk==='icon' && (b.hide||[]).includes('ti')){ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, 'ti'); }); status('Added an icon to every card.'); return; } const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
             : gone.length ? {id:'addbit', label:'Add a bit', kids:gone.map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }}))} : null,
+        (b.kind==='tiles' || b.kind==='files') ? {id:'morecard', label:'Add a card (copy of the last one)', run:()=>{ dupCard(b, b.items.length-1); status('Added a card, a copy of the last one. Click its words to change them.'); }} : null,
         b.kind!=='level' || true ? {id:'rand', label:'Randomize content', run:()=>{ all.forEach(t=>{ if(t.kind===b.kind) randomizeCards(t); }); status(`New sample content in every ${unit}.`); }} : null,
       ].filter(Boolean)});
     }
@@ -2904,6 +2915,11 @@ function bitShow(b, k, j, save=true){
   SKEYS.forEach(x=>{ if(t[x]) nx[x] = t[x]; else delete nx[x]; }); nx.sOn = j; b.ist[k] = nx;
 }
 const statesOf = b => (b.ist||[]).map((st,k)=>st?.states ? {k, names:st.states.map(x=>x.name), on:st.sOn||0, text:String(b.items?.[k]??'')} : null).filter(Boolean);
+/* a card copies itself just after itself (⧉ on the card while editing, or Block › Add a card) */
+function dupCard(b, k){ if(!Array.isArray(b?.items) || !b.items.length) return; k = Math.max(0, Math.min(k, b.items.length-1));
+  itemSplice(b, k+1, 0, JSON.parse(JSON.stringify(b.items[k]))); if(b.ist?.[k]){ istPad(b); b.ist[k+1] = JSON.parse(JSON.stringify(b.ist[k])); } }
+document.addEventListener('pointerdown', e=>{ const d = e.target.closest?.('.cdup'); if(!d) return; e.preventDefault(); e.stopPropagation();
+  const b = blockOfEl(d); if(!b) return; dupCard(b, +d.dataset.dup); render(); checkpoint(); status('Duplicated the card.'); }, true);
 function itemSplice(b, at, del, ...ins){ if(b.ist){ istPad(b); b.ist.splice(at, del, ...ins.map(()=>null)); } return b.items.splice(at, del, ...ins); }
 function itemMove(b, from, to){ const [m] = b.items.splice(from,1); b.items.splice(to,0,m); if(b.ist){ istPad(b); const [st] = b.ist.splice(from,1); b.ist.splice(to,0,st); } }
 function itemSwap(b, i, j){ [b.items[i], b.items[j]] = [b.items[j], b.items[i]]; if(b.ist){ istPad(b); [b.ist[i], b.ist[j]] = [b.ist[j], b.ist[i]]; } }
@@ -3532,13 +3548,21 @@ const liveDone = r => /^(done|complete|completed|cancelled|true|yes|x)$/i.test(S
 function liveFill(b){
   const cs = cablesOf(b).map(c=>({...c, rows:c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from)})).filter(c=>c.rows?.length); if(!cs.length) return false;
   const isB = v => /^(true|false|yes|no)$/i.test(String(v??'').trim());   // a yes/no property picks the rows that say yes
-  const valsOf = c => { const raw = c.rows.map(r=>c.what ? r.get(c.what) : r.name), bool = c.what && raw.some(v=>String(v).trim()) && raw.every(v=>!String(v).trim() || isB(v));
+  const valsOf = c => { if(c.what==='#done') return [String(c.rows.filter(liveDone).length)]; if(c.what==='#count') return [String(c.rows.length)];
+    const raw = c.rows.map(r=>c.what ? r.get(c.what) : r.name), bool = c.what && raw.some(v=>String(v).trim()) && raw.every(v=>!String(v).trim() || isB(v));
     return (bool ? c.rows.filter((r,k)=>/^(true|yes)$/i.test(String(raw[k]).trim())).map(r=>r.name) : raw).map(v=>String(v??'').trim()).filter(Boolean).map(v=>/\[\[/.test(v)?lvShow(v):liveDate(v)); };
   const n0 = Array.isArray(b.items) ? b.items.length : 0;
   const all = cs.flatMap(valsOf), first = all[0] ?? '', main = cs[0];
-  const lines = all.length===1 ? liveSplit(first).filter(Boolean) : all;
+  const lines = all.length===1 || main.rows.length===1 ? all.flatMap(liveSplit).map(x=>x.trim()).filter(Boolean) : all;   // one note's list properties: one line per entry
   const tasky = b.source?.type==='tasks' || (/^(title|name)$/i.test(main.what||'') && main.rows.some(r=>r.get('pm-task') || r.get('status')));
   const sub = x => typeof x==='string' ? cableToks(x, b) : x, worded = arr => Array.isArray(arr) && arr.some(x=>hasTok(x));
+  /* a design line or tile with {prop} words repeats once per row, each filled from its own row (the design's lines take turns as patterns) */
+  const tplItems = Array.isArray(b.items) ? b.items.filter(rowTokIn) : [];
+  if(['tiles','list','names','dropdown'].includes(b.kind) && tplItems.length && (main.rows.length>1 || tplItems.length===1)){
+    const tpl = tplItems, blank = x => !String(typeof x==='string' ? x : Object.values(x).filter(v=>typeof v==='string').join('')).replace(/[☐☑·\s]/g,'');
+    b.items = main.rows.map((r,k)=>{ const t = tpl[k % tpl.length]; return typeof t==='string' ? rowFill(t, r) : Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? rowFill(v, r) : v])); }).filter(x=>!blank(x));   // a row with nothing filled in is left out
+    if(n0 && b.items.length>n0) b.items = b.items.slice(0, n0); return true; }
+  if(b.kind==='tiles' && Array.isArray(b.items) && b.items.some(rowTokIn)){ b.items = b.items.map(t=>Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? sub(v) : v]))); return true; }
   if(['heading','text','textbox'].includes(b.kind) && hasTok(b.text)){ b.text = sub(b.text); return true; }
   if(['chips','list','dropdown','search','names'].includes(b.kind) && worded(b.items)){ b.items = b.items.map(sub); if(hasTok(b.text)) b.text = sub(b.text); return true; }
   if(b.kind==='icon' && b.status && hasTok(b.status.text)){ b.status.text = sub(b.status.text); return true; }
@@ -3702,9 +3726,9 @@ function tokValue(t){
 }
 const tokShowVal = () => liveOn || $('app').classList.contains('preview');
 function tokSpan(raw, name, b){ const t = tokFind(name), sp = document.createElement('span'); sp.contentEditable = 'false'; sp.dataset.tok = raw;
-  const c = !t && b ? cableOf(b, name) : null;
-  if(c){ const v = cableVal(c); if(tokShowVal()){ sp.className = 'dtok val'; sp.textContent = v || raw; sp.title = `{${name}} from this block's cable`; }
-    else { sp.className = 'dtok cab'; sp.textContent = name; sp.title = `This block's cable: ${srcLabel(c.from)}${c.row?' · '+c.row:''} › ${c.what} = ${v || '(empty)'}`; } return sp; }
+  const c = !t && b ? cableOf(b, name) : null, xv = !t && !c && b ? cabTokVal(b, name) : null;
+  if(c || xv!=null){ const v = c ? cableVal(c) : xv; if(tokShowVal()){ sp.className = 'dtok val'; sp.textContent = v || raw; sp.title = `{${name}} from this block's cable`; }
+    else { sp.className = 'dtok cab'; sp.textContent = name; sp.title = c ? `This block's cable: ${srcLabel(c.from)}${c.row?' · '+c.row:''} › ${c.what} = ${v || '(empty)'}` : `{${name}} from this block's cable = ${v || '(empty)'}`; } return sp; }
   if(t && tokShowVal()){ sp.className = 'dtok val'; sp.textContent = tokValue(t); sp.title = `{${t.name}}`; }
   else { sp.className = 'dtok' + (t ? '' : ' bad'); sp.textContent = t ? t.name : name; sp.title = t ? `${srcLabel(t.from)} › ${t.what} = ${tokValue(t) || '(empty)'}` : `No token called “${name}” yet. Make it in Connections › Tokens.`; }
   return sp; }
@@ -3715,7 +3739,20 @@ const hasTok = x => typeof x==='string' && /\{[a-z0-9_.-]+\}/i.test(x);
 function cableOf(b, name){ return cablesOf(b).find(c=>c.what && String(c.what).toLowerCase()===String(name).toLowerCase()) || null; }
 function cableVal(c){ const rows = c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); let v = rows?.[0] ? String(rows[0].get(c.what) ?? '').trim() : '';
   if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; }
-const cableToks = (s, b) => String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const c = cableOf(b, n); return c ? (cableVal(c) || m) : m; });
+/* {name} = the row's name, {count} = how many rows the block's first cable reads, {done} = how many of them are done */
+const CAB_EXTRA = /^(name|count|done|check)$/i;
+function cabRows(b){ const c = cablesOf(b)[0]; if(!c) return null; return c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); }
+function cabExtra(b, n){ const rows = cabRows(b); if(!rows) return ''; n = n.toLowerCase();
+  if(n==='count') return String(rows.length); if(n==='done') return String(rows.filter(liveDone).length);
+  if(n==='check') return rows[0] ? (liveDone(rows[0]) ? '☑' : '☐') : ''; return String(rows[0]?.get('name') ?? '').trim() || rows[0]?.name || ''; }
+const cabTokVal = (b, n) => { const c = cableOf(b, n); if(c) return cableVal(c); if(CAB_EXTRA.test(n) && cablesOf(b).length) return cabExtra(b, n); return null; };
+const cableToks = (s, b) => String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const v = cabTokVal(b, n); return v==null ? m : (v || m); });
+/* one design line or tile filled from one row: {prop} reads that row, {name} its name, {check} ☐/☑; a "·" left dangling by an empty value goes */
+function rowFill(s, r){ return String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const k = n.toLowerCase();
+    if(k==='name') return String(r.get('name') ?? '').trim() || r.name; if(k==='check') return liveDone(r) ? '☑' : '☐';
+    let v = String(r.get(n) ?? '').trim(); if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; })
+  .replace(/(\s*·\s*)+$/,'').replace(/^(\s*·\s*)+/,'').replace(/(\s*·\s*){2,}/g,' · '); }
+const rowTokIn = x => typeof x==='string' ? [...x.matchAll(DTOK)].some(m=>!tokFind(m[1])) : !!x && typeof x==='object' && Object.values(x).some(v=>typeof v==='string' && rowTokIn(v));
 function blockOfEl(el){ const tw = el.closest('.tokwords'); if(tw) return widgets[+tw.dataset.ww]?.blocks[+tw.dataset.wb] || null;
   const bl = el.closest('.blk[data-b]'), w = bl?.closest('.w[data-i]'); return w ? widgets[+w.dataset.i]?.blocks[+bl.dataset.b] || null : null; }
 function paintToks(root){
@@ -5028,7 +5065,8 @@ $('saveAsBtn').addEventListener('click',()=>{
   askName('saveas');
 });
 async function doSave(name, auto){
-  const doc = {name, version:5, grid:8, rows:8, exactH:true, theme, ...(workOn?{workOn}:{}), kind:layoutKind, lastSize:forcedSize, project:(saved[name]?.project && projOf(saved[name].project) ? saved[name].project : curProject), sizes:SIZES, widgets:widgets.map(w=>({preset:w.preset,name:w.name,span:w.span,h:w.h||null,x:w.x??null,y:w.y??null,r:w.r||null,style:w.style,note:w.note||null,...(w.stick?{stick:w.stick}:{}),...(w.sp?{sp:w.sp}:{}),...(w.tabs?.length?{tabs:[...w.tabs]}:{}),...(w.tabLook?{tabLook:w.tabLook}:{}), ...(w.tabPos?{tabPos:w.tabPos}:{}), ...(w.inner?{inner:w.inner}:{}), ...(w.scroll?{scroll:true}:{}),...(w.orn?{orn:{...w.orn}}:{}),blocks:clone(w.blocks)})), updatedAt:new Date().toISOString()};
+  const designW = () => liveOn && liveStash ? liveStash.widgets : widgets;   // never the live view's filled copies
+  const doc = {name, version:5, grid:8, rows:8, exactH:true, theme, ...(workOn?{workOn}:{}), kind:layoutKind, lastSize:forcedSize, project:(saved[name]?.project && projOf(saved[name].project) ? saved[name].project : curProject), sizes:SIZES, widgets:designW().map(w=>({preset:w.preset,name:w.name,span:w.span,h:w.h||null,x:w.x??null,y:w.y??null,r:w.r||null,style:w.style,note:w.note||null,...(w.stick?{stick:w.stick}:{}),...(w.sp?{sp:w.sp}:{}),...(w.tabs?.length?{tabs:[...w.tabs]}:{}),...(w.tabLook?{tabLook:w.tabLook}:{}), ...(w.tabPos?{tabPos:w.tabPos}:{}), ...(w.inner?{inner:w.inner}:{}), ...(w.scroll?{scroll:true}:{}),...(w.orn?{orn:{...w.orn}}:{}),blocks:clone(w.blocks)})), updatedAt:new Date().toISOString()};
   if(saved[name]?.starred) doc.starred = true;
   { const m = saved[name] || nextMeta || {}; ['page','fi','fkind'].forEach(k=>{ if(m[k]!=null && m[k]!=='') doc[k] = m[k]; }); nextMeta = null; }
   saved[name]=doc; openName=name; loadedExample=false; shownAt = doc.updatedAt; autoHold = false; renderPicker();
