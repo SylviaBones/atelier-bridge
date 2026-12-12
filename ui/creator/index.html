@@ -729,6 +729,9 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .ft{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
 .fs{font-size:.75rem;color:var(--muted)}
 .tile>.fpart{padding-left:0;padding-right:0}.ficon{color:var(--gold);padding:4px 10px;display:flex;align-items:center}.ficon .svg{width:20px;height:20px}.tile>.ficon{padding:2px 0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
+.fring{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}.fring .ring{--rsz:72px}.fring .rv{font-size:.8rem;font-weight:600;white-space:nowrap}.fring .rn{font-size:.72rem;color:var(--muted);text-align:center}
+.cdup{position:absolute;top:2px;right:26px;z-index:3;font-size:12px;line-height:1;padding:3px 4px;border-radius:5px;color:var(--muted);background:var(--hull);border:1px solid var(--line);cursor:copy;opacity:0;user-select:none}
+.w.sel .tile:hover>.cdup,.w.sel .filebox:hover>.cdup,.blk.bsel .tile>.cdup,.blk.bsel .filebox>.cdup{opacity:1}.cdup:hover{color:var(--gold);border-color:var(--gold)}
 .ftext{padding:4px 10px;font-size:.8rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ftags{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 6px;min-width:0}.ftags .chip{font-size:.7rem;padding:1px 8px}.ftags>[data-f]{font-size:.75rem;color:var(--violet)}
 .fbody+.fbody{padding-top:2px}
@@ -1542,9 +1545,9 @@ const partVars = b => (!PARTS[b.kind] || b.kind==='files') ? '' : (b.parts ? par
 const PART_OF = {tiles:{title:'tt',value:'tv',note:'tn'}, files:{title:'fbody',sub:'fbody',type:'ffoot',date:'ffoot'}, level:{text:'lt',note:'ln'}};
 /* ---------- File cards made of adjustable bits: b.fparts = [{key, kind, label, noIcon}] (absent = the three classic bits) ---------- */
 const FPARTS_DEF = [{key:'thumb',kind:'thumb',label:'Picture'},{key:'fbody',kind:'title',label:'Name'},{key:'ffoot',kind:'meta',label:'Type and date'}];
-const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips'};
+const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips', ring:'Level ring'};
 const fpartsOf = b => (b.fparts || FPARTS_DEF.filter(p=>!(b.hide||[]).includes(p.key)));
-const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta') ? [p.key, p.key+'2'] : [p.key];
+const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta'||p.kind==='ring') ? [p.key, p.key+'2'] : [p.key];
 // Stat tiles / Cards can take extra bits too (Sylvia, 2026-12-11): b.xparts = [{key, kind, label}], same kinds as file boxes
 const xpartsOf = b => b?.kind==='tiles' ? (b.xparts||[]) : [];
 const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : [...(PARTS[b?.kind]||[]), ...xpartsOf(b).map(p=>[p.key,p.label])];
@@ -1564,6 +1567,7 @@ function fillPart(f, p){   // random sample content for one bit of one card
   else if(p.kind==='meta'){ f[a] = [pick(R_TAGS), pick(R_TAGS)].join(' · '); f[c] = Math.random()<.5 ? rDate() : `${1+Math.floor(Math.random()*4)} files`; }
   else if(p.kind==='text') f[a] = pick(R_TEXT);
   else if(p.kind==='icon') f[a] = pick(['star','spark','folder','bookmark','compass','key','paintbrush'].filter(k=>ICON[k]).concat(['star']));
+  else if(p.kind==='ring'){ const mx = pick([50,100,100,200]); f[a] = `${Math.floor(mx*(.15+Math.random()*.75))} / ${mx}`; f[c] = pick(['Lv 2','Lv 3','XP','this week','to next level']); }
   else if(p.kind==='tags') f[a] = [...new Set([pick(R_TAGS), pick(R_TAGS), pick(R_TAGS)])].slice(0, 1+Math.floor(Math.random()*3)).join(', ');
 }
 function randomizeCards(b){
@@ -1571,6 +1575,8 @@ function randomizeCards(b){
   else if(b.kind==='tiles') b.items.forEach(t=>{ t.title = pick(['XP','Gems','Tasks','Streak','Hours','Projects','Skills','Notes']); t.value = String(Math.floor(Math.random()*500)); if(t.note!=null || Math.random()<.4) t.note = pick(['this week','today','so far','+12%']); });
   else if(b.kind==='level'){ b.max = b.max||100; b.value = Math.floor(Math.random()*b.max); }
 }
+function ringPct(v){ const m = /(-?[\d.,]+)\s*(?:\/|of)\s*([\d.,]+)/.exec(String(v??'')); const n = x => parseFloat(String(x).replace(/,/g,''));
+  const pct = m ? (n(m[2])>0 ? n(m[1])/n(m[2])*100 : 0) : (parseFloat(String(v??'').replace(/[^\d.\-]/g,'')) || 0); return Math.max(0, Math.min(100, pct)); }
 function fpartHTML(b, p, f, fi, i){
   const pw = b.pw?.[p.key], st = ` data-part="${p.key}" style="order:${i};flex:${pw?pwFlex(pw):'0 0 100%'}"`, [a, c] = fpFields(p);
   if(p.kind==='thumb') return `<div class="thumb fpart t${fi%6}"${f.pic ? st.replace('style="', `style="background:center/cover no-repeat url('${esc(f.pic)}');`) : st}></div>`;
@@ -1578,6 +1584,9 @@ function fpartHTML(b, p, f, fi, i){
   if(p.kind==='meta') return `<div class="ffoot fpart"${st}><span ${ed('items.'+fi+'.'+a,'detail')}>${esc(f[a]??'')}</span><span ${ed('items.'+fi+'.'+c,'detail')}>${esc(f[c]??'')}</span></div>`;
   if(p.kind==='icon') return `<div class="ficon fpart"${st}>${ic(f[a]||'star')}</div>`;
   if(p.kind==='text') return `<div class="ftext fpart"${st}><span ${ed('items.'+fi+'.'+a,'text')}>${esc(f[a]??'')}</span></div>`;
+  if(p.kind==='ring'){ const pct = ringPct(f[a]), C = 2*Math.PI*42;   // value "34 / 50" (or a plain number out of 100) fills the ring
+    return `<div class="fring fpart"${st}><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="rtrack" cx="50" cy="50" r="42"/><circle class="rfill" cx="50" cy="50" r="42" transform="rotate(-90 50 50)" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${(C*(1-pct/100)).toFixed(2)}"/></svg>
+      <div class="rin"><div class="rv" ${ed('items.'+fi+'.'+a,'value, e.g. 34 / 50')}>${esc(f[a]??'')}</div></div></div><div class="rn" ${ed('items.'+fi+'.'+c,'note')}>${esc(f[c]??'')}</div></div>`; }
   if(p.kind==='tags') return `<div class="ftags fpart"${st}>${editing ? `<span ${ed('items.'+fi+'.'+a,'tags, comma separated')}>${esc(f[a]??'')}</span>` : String(f[a]||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`;
   return '';
 }
@@ -1670,7 +1679,7 @@ function blockHTML(b,bi,cols){
       inner = `${b.text?`<div class="lt" ${ed('text','Level name')}>${esc(b.text)}</div>`:''}<div class="xp"><i style="width:${pct}%"></i></div>
         <div class="ln">${Number(b.value).toLocaleString()} / ${Number(b.max).toLocaleString()} <span ${ed('note','note')}>${esc(b.note)}</span></div>`; break;
     }
-    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
+    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="cdup" data-dup="${ti}" role="button" title="Duplicate this card">⧉</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
         <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
@@ -1690,7 +1699,7 @@ function blockHTML(b,bi,cols){
         <div class="dditems">${b.items.map((c,ci)=>lineHTML(c,ci)).join('')}</div>`; break;
     case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
     case 'files': { const fps = fpartsOf(b), ord = partOrder(b);
-      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
+      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="cdup" data-dup="${fi}" role="button" title="Duplicate this card">⧉</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
   }
   const w = Math.min(b.w||cols, cols);
   const x = b.x!=null ? Math.max(0, Math.min(b.x, cols-w)) : null;
@@ -2767,6 +2776,7 @@ function menuTree(){
                 ...[['tt','Label'],['tv','Value'],['tn','Note']].filter(([k])=>(b.hide||[]).includes(k)).map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, k); }); status(`Added ${l} to every card. Click it to change it.`); }})),
                 ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ if(kk==='icon' && (b.hide||[]).includes('ti')){ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, 'ti'); }); status('Added an icon to every card.'); return; } const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
             : gone.length ? {id:'addbit', label:'Add a bit', kids:gone.map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }}))} : null,
+        (b.kind==='tiles' || b.kind==='files') ? {id:'morecard', label:'Add a card (copy of the last one)', run:()=>{ dupCard(b, b.items.length-1); status('Added a card, a copy of the last one. Click its words to change them.'); }} : null,
         b.kind!=='level' || true ? {id:'rand', label:'Randomize content', run:()=>{ all.forEach(t=>{ if(t.kind===b.kind) randomizeCards(t); }); status(`New sample content in every ${unit}.`); }} : null,
       ].filter(Boolean)});
     }
@@ -2905,6 +2915,11 @@ function bitShow(b, k, j, save=true){
   SKEYS.forEach(x=>{ if(t[x]) nx[x] = t[x]; else delete nx[x]; }); nx.sOn = j; b.ist[k] = nx;
 }
 const statesOf = b => (b.ist||[]).map((st,k)=>st?.states ? {k, names:st.states.map(x=>x.name), on:st.sOn||0, text:String(b.items?.[k]??'')} : null).filter(Boolean);
+/* a card copies itself just after itself (⧉ on the card while editing, or Block › Add a card) */
+function dupCard(b, k){ if(!Array.isArray(b?.items) || !b.items.length) return; k = Math.max(0, Math.min(k, b.items.length-1));
+  itemSplice(b, k+1, 0, JSON.parse(JSON.stringify(b.items[k]))); if(b.ist?.[k]){ istPad(b); b.ist[k+1] = JSON.parse(JSON.stringify(b.ist[k])); } }
+document.addEventListener('pointerdown', e=>{ const d = e.target.closest?.('.cdup'); if(!d) return; e.preventDefault(); e.stopPropagation();
+  const b = blockOfEl(d); if(!b) return; dupCard(b, +d.dataset.dup); render(); checkpoint(); status('Duplicated the card.'); }, true);
 function itemSplice(b, at, del, ...ins){ if(b.ist){ istPad(b); b.ist.splice(at, del, ...ins.map(()=>null)); } return b.items.splice(at, del, ...ins); }
 function itemMove(b, from, to){ const [m] = b.items.splice(from,1); b.items.splice(to,0,m); if(b.ist){ istPad(b); const [st] = b.ist.splice(from,1); b.ist.splice(to,0,st); } }
 function itemSwap(b, i, j){ [b.items[i], b.items[j]] = [b.items[j], b.items[i]]; if(b.ist){ istPad(b); [b.ist[i], b.ist[j]] = [b.ist[j], b.ist[i]]; } }
