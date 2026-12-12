@@ -1591,7 +1591,8 @@ const unitOf = b => ['tiles','files','names'].includes(b?.kind) ? 'card' : 'bit'
 const BITS = '.tile,.filebox,.fname,.bitrow,.bitw';
 const CARD_MIN = {tiles:90, files:150, names:140}, CARD_GAP = {tiles:8, files:10, names:8};
 const perRowCols = (n, kind) => { const g = CARD_GAP[kind]||8; return `repeat(auto-fill,minmax(max(${CARD_MIN[kind]||90}px,calc((100% - ${(n-1)*g}px)/${n} - 0.5px)),1fr))`; };
-const perRow = b => b.perRow ? ` style="grid-template-columns:${perRowCols(b.perRow, b.kind)}"` : '';
+const cwCols = w => `repeat(auto-fill,minmax(min(${w}px,100%),${w}px))`;  // every card the same set width (b.cw, px); as many per row as fit
+const perRow = b => b.cw ? ` style="grid-template-columns:${cwCols(b.cw)}"` : b.perRow ? ` style="grid-template-columns:${perRowCols(b.perRow, b.kind)}"` : '';
 /* Pictures on blocks (set in Connections): b.bgpic = {lib:<picture key> | from:'md:key', what, row?, fit:'cover'|'contain', shade:0-.85} is drawn behind the block;
    b.icopic = {lib | from, what, row?} replaces an icon block's icon. From a note, it reads the row for the project it's working on. */
 function picOf(P){ if(!P) return ''; if(P.lib){ const x = PICS.find(y=>y.key===P.lib); return x ? picUrl(x) : ''; }
@@ -1640,7 +1641,7 @@ function blockHTML(b,bi,cols){
       inner = `${b.text?`<div class="lt" ${ed('text','Level name')}>${esc(b.text)}</div>`:''}<div class="xp"><i style="width:${pct}%"></i></div>
         <div class="ln">${Number(b.value).toLocaleString()} / ${Number(b.max).toLocaleString()} <span ${ed('note','note')}>${esc(b.note)}</span></div>`; break;
     }
-    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
+    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
         <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
@@ -1657,9 +1658,9 @@ function blockHTML(b,bi,cols){
         <div class="dditems sditems">${b.items.map((c,ci)=>isDivLine(c) ? (editing ? lineHTML(c,ci).replace('<div data-f','<div class="isdiv" data-f') : `<hr class="sdiv">`) : lineHTML(c,ci)).join('')}</div>`:''}`; break;
     case 'dropdown': inner = `<button type="button" class="ddhead${b.ddbg==='none'?' nobg':''}${b.ddline==='none'?' noline':''}${b.ddfit==='hug' || (!b.ddfit && b.ddbg==='none' && b.ddline==='none') ? ' hug' : ''}" data-toggle="1" aria-expanded="false">${b.icon?`<span class="ico">${ic(b.icon)}</span>`:''}<span class="lab" ${ed('text','Header')}>${esc(b.text)}</span><span class="ddpin${b.pin?' on':''}" data-ddpin="1" role="button" title="${b.pin?'Pinned: the section grows to fit. Click to let it float over other sections':'Floats over other sections. Click to pin it, so the section grows to fit'}">${ic('pin')}</span><span class="chev">${ic('chev')}</span></button>
         <div class="dditems">${b.items.map((c,ci)=>lineHTML(c,ci)).join('')}</div>`; break;
-    case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
+    case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
     case 'files': { const fps = fpartsOf(b), ord = partOrder(b);
-      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
+      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
   }
   const w = Math.min(b.w||cols, cols);
   const x = b.x!=null ? Math.max(0, Math.min(b.x, cols-w)) : null;
@@ -2793,7 +2794,8 @@ function menuTree(){
       K.push({id:'count', label:b.kind==='tiles'?'Cards':'Files', choices:nums(1,24), cur:b.items.length, set:v=>{
         const n=+v; while(b.items.length<n) b.items.push(blank()); if(b.items.length>n) b.items.length=n; }});
       if(b.kind==='names') K.push({id:'shuffle', label:'New random names', run:()=>{ b.items = randomNames(b.items.length); }});
-      K.push({id:'perrow', label:'Per row (at most)', choices:[['','Auto'],...nums(1,8)], cur:b.perRow||'', set:v=>{ if(v) b.perRow=+v; else delete b.perRow; }});
+      K.push({id:'perrow', label:'Per row (at most)', choices:[['','Auto'],...nums(1,8)], cur:b.perRow||'', set:v=>{ delete b.cw; if(v) b.perRow=+v; else delete b.perRow; }});
+      if(b.cw) K.push({id:'cardw', label:'Card width', choices:[['set',`${b.cw}px (dragged)`],['','Auto']], cur:'set', set:v=>{ if(!v) delete b.cw; }});
     }
     if(def.items || (b.kind==='search' && b.items)){
       const one = b.kind==='tiles'?'tile':b.kind==='chips'?'chip':(b.kind==='files'||b.kind==='names')?'file':'item';
@@ -5542,7 +5544,9 @@ document.addEventListener('pointerdown',e=>{
   const item = h.parentElement, bl = item.closest('.blk'), k = itemEls(bl).indexOf(item); if(k<0) return;
   const box = item.parentElement, card = !item.classList.contains('bitrow');
   bitRz = {h, item, box, k, bi:+bl.dataset.b, card, left:item.getBoundingClientRect().left};
-  if(card){ const gs = getComputedStyle(box), b = selW()?.blocks[bitRz.bi]; bitRz.gap = parseFloat(gs.columnGap)||8;
+  // plain drag on a card: every card in the block takes that width. Shift-drag: only this card spans more columns
+  if(card && !e.shiftKey){ bitRz.all = true; [...box.children].forEach(c=>{ c.style.gridColumn = ''; }); }
+  else if(card){ const gs = getComputedStyle(box), b = selW()?.blocks[bitRz.bi]; bitRz.gap = parseFloat(gs.columnGap)||8;
     // cards are sized in columns; a block that fits its cards automatically gets fixed columns (as many as show now)
     if(b && !b.perRow){ const cs = new Set([...box.children].map(c=>Math.round(c.getBoundingClientRect().left))).size; bitRz.fixCols = Math.max(2, cs);
       box.style.gridTemplateColumns = perRowCols(bitRz.fixCols, b.kind); }
@@ -5552,7 +5556,11 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!bitRz) return;
   const d = bitRz, bw = d.box.getBoundingClientRect().width, want = e.clientX - d.left;
-  if(d.card){
+  if(d.all){
+    const w = Math.max(40, Math.min(Math.round(bw/canvasZoom), Math.round(want/canvasZoom/4)*4));
+    d.val = w; d.box.style.gridTemplateColumns = cwCols(w);
+    status(`Every card is ${w}px wide.`);
+  } else if(d.card){
     const colW = (bw + d.gap)/d.cols, n = Math.max(1, Math.min(d.cols, Math.round((want + d.gap)/colW)));
     d.val = n>1 ? n : ''; d.item.style.gridColumn = n>1 ? `span ${n}` : '';
     status(`Card is ${n} column${n>1?'s':''} wide (of ${d.cols}).`);
@@ -5565,7 +5573,8 @@ document.addEventListener('pointermove',e=>{
 function endBitRz(){
   if(!bitRz) return; const d = bitRz; bitRz = null; d.h.classList.remove('on');
   const w = selW(), b = w?.blocks[d.bi];
-  if(b && d.val!==undefined){
+  if(b && d.all && d.val!==undefined){ b.cw = d.val; if(b.ist){ b.ist.forEach(st=>{ if(st) delete st.span; }); istClean(b); } }
+  else if(b && d.val!==undefined){
     b.ist = b.ist||[]; istPad(b); const st = b.ist[d.k] = {...(b.ist[d.k]||{})}, key = d.card ? 'span' : 'bw';
     if(d.val) st[key] = d.val; else delete st[key]; istClean(b);
     if(d.fixCols && b.ist) b.perRow = d.fixCols;
