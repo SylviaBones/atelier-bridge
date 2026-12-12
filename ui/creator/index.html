@@ -619,6 +619,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .v-green .chip{background:var(--green-bg);color:var(--green)}
 .v-gold .chip{background:#3a3020;color:var(--gold)}
 .blk.k-list{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-content:center}
+.blk.k-list{justify-content:flex-start}.blk.k-list>.scrollbox{flex:1 1 100%;min-width:0}   /* a scrolling list fills the block's width instead of floating in the middle */
 .blk.k-list.va-top{align-content:flex-start}.blk.k-list.va-bottom{align-content:flex-end}
 .k-list>[data-f],.k-list>.bitrow,.dditems>[data-f],.dditems>.bitrow{flex:0 0 calc(var(--bw,1)*100% - (1 - var(--bw,1))*12px);min-width:0;box-sizing:border-box}
 .psel{outline:2px solid var(--gold);outline-offset:1px;border-radius:3px}
