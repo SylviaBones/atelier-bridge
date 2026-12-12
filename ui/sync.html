@@ -41,7 +41,7 @@
 
   <div class="grid">
     <div class="card"><h2>Phone</h2><span class="dot" id="phoneDot"></span><span id="phoneText">Not connected</span></div>
-    <div class="card"><h2>Obsidian plugin</h2><span class="dot" id="pluginDot"></span><span id="pluginText">Not connected</span><div class="muted" id="projText"></div></div>
+    <div class="card"><h2 style="display:flex;justify-content:space-between;align-items:center">Obsidian plugin <button id="pluginBtn" class="small">Disconnect</button></h2><span class="dot" id="pluginDot"></span><span id="pluginText">Not connected</span><div class="muted" id="projText"></div></div>
     <div class="card">
       <h2 style="display:flex;justify-content:space-between;align-items:center">Vault <button id="vaultEdit" class="small">Edit</button></h2>
       <code id="vault"></code>
@@ -81,7 +81,9 @@
     $("phoneDot").className = "dot" + (s.phone ? " on" : "");
     $("phoneText").textContent = s.phone ? "Connected: " + s.phoneName : "Not connected";
     $("pluginDot").className = "dot" + (s.plugin ? " on" : "");
-    $("pluginText").textContent = s.plugin ? "Connected" : "Not connected";
+    $("pluginText").textContent = s.pluginOff ? "Turned off" : s.plugin ? "Connected" : "Not connected (waiting for Obsidian)";
+    $("pluginBtn").textContent = s.pluginOff ? "Connect" : "Disconnect";
+    $("pluginBtn").title = s.pluginOff ? "Let the Obsidian plugin connect again. It reconnects within 30 seconds." : "Disconnect the Obsidian plugin and keep it out until you press Connect.";
     $("projText").textContent = s.projectCount + " projects known";
     $("vault").textContent = s.vaultPath;
     $("token").textContent = s.token;
@@ -104,6 +106,8 @@
     box.append(d);
     if (stick) box.scrollTop = box.scrollHeight;
   }
+
+  $("pluginBtn").onclick = () => { if (last && ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "set_plugin", on: !!last.pluginOff })); };
 
   function connect() {
     ws = new WebSocket("ws://" + location.host);

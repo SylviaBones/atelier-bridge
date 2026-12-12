@@ -91,6 +91,7 @@ function status(): BridgeStatus {
     phone: !!state.phone,
     phoneName: state.phoneName,
     plugin: !!state.plugin,
+    pluginOff: !!cfg.pluginOff,
     projectCount: projects.length,
     syncing: state.syncing,
     preview: state.preview,
@@ -294,6 +295,8 @@ wss.on("connection", (ws, req) => {
           send(ws, { t: "welcome" });
           send(ws, { t: "projects", projects });
         } else if (role === "endpoint") {
+          // turned off on the Sync page: refuse it. The plugin keeps retrying (at most every 30 s), so it comes back by itself once turned on.
+          if (cfg.pluginOff) return ws.close(4004, "turned off in the Atelier Bridge");
           if (state.plugin && state.plugin !== ws) state.plugin.close(4000, "replaced by a newer connection");
           state.plugin = ws;
           log("info", "Obsidian plugin connected.");
@@ -322,6 +325,12 @@ wss.on("connection", (ws, req) => {
         startSync();
       } else if (role === "ui" && msg.t === "set_vault") {
         changeVault(ws, msg.path);
+      } else if (role === "ui" && msg.t === "set_plugin") {
+        cfg.pluginOff = !msg.on;
+        writeJson(configFile, { ...readJson<Record<string, unknown>>(configFile, {}), pluginOff: cfg.pluginOff });
+        if (cfg.pluginOff && state.plugin) state.plugin.close(4004, "turned off in the Atelier Bridge");
+        log("info", cfg.pluginOff ? "Obsidian plugin turned off: it can't connect until you press Connect." : "Obsidian plugin allowed again: it reconnects on its next try (within 30 seconds).");
+        pushStatus();
       } else if (role === "ui" && msg.t === "set_preview") {
         state.preview = !!msg.value;
         log("info", state.preview ? "Preview mode ON (nothing will be written)." : "Preview mode OFF: syncs will write to the vault.");

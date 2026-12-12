@@ -621,6 +621,12 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .blk.k-list{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-content:center}
 .blk.k-list.va-top{align-content:flex-start}.blk.k-list.va-bottom{align-content:flex-end}
 .k-list>[data-f],.k-list>.bitrow,.dditems>[data-f],.dditems>.bitrow{flex:0 0 calc(var(--bw,1)*100% - (1 - var(--bw,1))*12px);min-width:0;box-sizing:border-box}
+.psel{outline:2px solid var(--gold);outline-offset:1px;border-radius:3px}
+#pselGrip{position:fixed;z-index:71;width:16px;height:18px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#1a1424;background:var(--gold);border-radius:4px;cursor:grab;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+#pselGrip.on{cursor:grabbing}
+#pselBot{position:fixed;z-index:71;width:28px;height:8px;cursor:ns-resize;border-radius:4px}
+#pselBot::after{content:'';position:absolute;left:4px;right:4px;top:2px;height:3px;border-radius:2px;background:var(--gold);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+#pselDrop{position:fixed;z-index:72;width:3px;background:var(--gold);border-radius:2px;pointer-events:none;box-shadow:0 0 6px var(--gold)}
 #partRz{position:fixed;width:8px;z-index:70;cursor:ew-resize;border-radius:4px}
 #partRz::after{content:'';position:absolute;top:15%;bottom:15%;left:2px;width:3px;border-radius:2px;background:var(--violet);box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 #partRz.on::after{background:var(--gold)}
@@ -721,6 +727,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .fmeta{min-width:0}
 .ft{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
 .fs{font-size:.75rem;color:var(--muted)}
+.tile>.fpart{padding-left:0;padding-right:0}.ficon{color:var(--gold);padding:4px 10px;display:flex;align-items:center}.ficon .svg{width:20px;height:20px}.tile>.ficon{padding:2px 0}.tile>.thumb{border-radius:6px;width:100%}.tile>.ffoot{border-top:0;padding-top:2px}
 .ftext{padding:4px 10px;font-size:.8rem;color:var(--text);min-width:0;overflow-wrap:anywhere}
 .ftags{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 6px;min-width:0}.ftags .chip{font-size:.7rem;padding:1px 8px}.ftags>[data-f]{font-size:.75rem;color:var(--violet)}
 .fbody+.fbody{padding-top:2px}
@@ -749,6 +756,8 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 /* Tabs across the top; the workshops live in full-page tabs */
 .tabbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 16px;border-bottom:1px solid var(--line);margin-top:-4px}
 .tabs{display:flex;flex-wrap:wrap;gap:2px}
+/* Skills stand apart from dashboards and projects: no dashboard tools, no project picker */
+#app.t-skills .titlerow .bar,#app.t-skills .backrow,#app.t-skills .projpick,#app.t-skills #titleStar{visibility:hidden}
 .tab.popout{padding:8px 10px;font-family:inherit}.tab.popout:hover{color:var(--gold)}
 .tab{background:none;border:1px solid transparent;border-bottom:0;border-radius:10px 10px 0 0;padding:8px 16px;color:var(--muted);font-family:var(--display);letter-spacing:.05em;font-size:.98rem;margin-bottom:-1px;display:inline-flex;align-items:center;gap:7px}
 .tab .svg{width:16px;height:16px}
@@ -776,6 +785,19 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .pm-g .lm-none{padding:4px 10px 6px 18px}
 .lm-pg{padding-left:18px}.lm-pg .lk{width:1.1em;text-align:center}.lm-pg .pc{margin-left:auto;color:var(--muted);font-size:.75rem}
 .lm-i.lm-f{padding-left:36px;font-size:.92em}.lm-f .fk{color:var(--muted);font-size:.72rem;margin-left:6px}
+.lm-pg .fa{width:1.1em;text-align:center;color:var(--gold);font-size:.8rem}
+.pgl{max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px}
+.pgr{display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:8px;border:1px solid transparent;background:var(--panel)}
+.pgr.sub{margin-left:26px}.pgr.cur .nm{color:var(--gold);font-weight:600}
+.pgr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pgr .grip{cursor:grab;color:var(--muted);user-select:none}
+.pgr.f{background:transparent;color:var(--gold)}.pgr.f input{flex:1;background:transparent;border:0;border-bottom:1px dashed var(--gold-dim);color:var(--gold);font:inherit;padding:2px 0}
+.pgr.f .dash{color:var(--gold-dim)}
+.pgr button{background:none;border:1px solid var(--line);border-radius:6px;color:var(--text);width:26px;height:24px;padding:0;cursor:pointer;line-height:1}
+.pgr button:hover:not(:disabled){border-color:var(--gold-dim);color:var(--gold)}.pgr button:disabled{opacity:.3;cursor:default}
+.pgr.drop-b{border-top-color:var(--gold)}.pgr.drop-a{border-bottom-color:var(--gold)}.pgr.dragging{opacity:.4}
+.pgend{margin:0 0 4px 26px;border-top:1px dashed var(--gold-dim);height:0}
+.pglbar{display:flex;align-items:center;gap:8px;justify-content:space-between}.pglbar .btn{white-space:nowrap;flex:none}
 #formPick{margin-top:10px;display:flex;flex-direction:column;gap:6px}#formPick label{display:flex;gap:6px;align-items:center}#formPick .input,#formPick .select{flex:1}
 .pm-foot{border-top:1px solid var(--line);padding-top:2px}.pm-foot .lm-new{border-bottom:0!important;border-radius:6px!important;margin:0}
 .tpick .tlabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:min(60vw,600px)}
@@ -980,6 +1002,17 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
 .sklegend{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.76rem;color:var(--muted);margin-bottom:8px}
 .sklegend span{display:inline-flex;align-items:center;gap:5px}
 .sklegend .lpre{width:18px;border-top:2px dashed var(--gold-dim)}.sklegend .lprj{width:18px;border-top:2px solid color-mix(in srgb,var(--violet) 55%,transparent)}
+.sksvg .ske.cw-tags,.sksvg .ske.cw-uses{stroke:#7fd1c7;stroke-opacity:.55;stroke-width:1.3}
+.sksvg .ske.cw-upgrades{stroke:#f2c94c;stroke-opacity:.7;stroke-width:1.6;stroke-dasharray:6 3}
+.sksvg .ske.cw-amalgamates{stroke:#e98bd0;stroke-opacity:.65;stroke-width:1.4;stroke-dasharray:1.5 3.5;stroke-linecap:round}
+.sksvg .ske.cw-integrates{stroke:#8fd18b;stroke-opacity:.6;stroke-width:3}
+.sksvg .skc rect{fill:color-mix(in srgb,#7fd1c7 20%,var(--hull));stroke:#7fd1c7;stroke-width:1.6}
+.sksvg .skc .lab{fill:#a9e4dc}.sksvg.game .skc rect{fill:#13302d;filter:drop-shadow(0 0 6px #7fd1c788)}
+.sksvg.game .skc .lab{font-family:var(--display);letter-spacing:.06em;stroke:#0b0816;stroke-width:4px;paint-order:stroke;stroke-linejoin:round}
+.sksvg .skc.on rect,.sksvg .skc.drop rect{stroke-width:2.6;stroke:var(--gold)}
+.sklegend .lcw{width:10px;height:9px;border-radius:2px;border:1.5px solid #7fd1c7;background:#7fd1c733}
+.sklegend .lcu{width:18px;border-top:2px solid #7fd1c7}.sklegend .lcg{width:18px;border-top:2px dashed #f2c94c}.sklegend .lca{width:18px;border-top:2px dotted #e98bd0}.sklegend .lci{width:18px;border-top:3px solid #8fd18b}
+.sked .tagid{font-family:ui-monospace,monospace;font-size:.85em}
 .sklegend .lproj{width:9px;height:9px;transform:rotate(45deg);border:1.5px solid var(--violet);background:color-mix(in srgb,var(--violet) 22%,transparent)}
 .skwrap{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;height:min(64vh,700px)}
 .skmap{overflow:auto;border:1px solid var(--line);border-radius:12px;background:rgba(10,8,18,.55);padding:12px;min-height:0;touch-action:none}
@@ -1133,7 +1166,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
   <dialog class="note" id="projDlg" aria-labelledby="projTitle">
     <h3 id="projTitle">Project</h3>
     <label class="trowp">Name <input class="input" id="projName" maxlength="50" autocomplete="off"></label>
-    <label class="trowp"><input type="checkbox" id="projSkills"> Has a skill tree (turns on the Skills tab)</label>
+    <label class="trowp" hidden><input type="checkbox" id="projSkills"> Has a skill tree</label>
     <div class="projdash" id="projDash"></div>
     <p class="hintx" id="projHint" style="min-height:1.2em;margin:6px 0 0"></p>
     <div class="row"><button class="btn small danger" id="projDel" type="button">Delete project</button><span class="end"><button class="btn small" id="projCancel" type="button">Cancel</button><button class="btn small gold" id="projOk" type="button">Save</button></span></div>
@@ -1160,7 +1193,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
         <dt>Drag ⠿</dt><dd>Move a line, chip or card</dd>
         <dt>Hold a block</dt><dd>Pick it up and move it</dd>
         <dt>Ctrl + arrows</dt><dd>Nudge what's selected</dd>
-        <dt>Ctrl + Shift + arrows</dt><dd>Slide it until it meets the next thing</dd>
+        <dt>Ctrl + Shift + arrows</dt><dd>Slide it until it meets the next thing (a picked bit goes to the start or end of its card)</dd>
         <dt>Alt + arrows</dt><dd>Trade places with the neighbour in that direction</dd>
         <dt>Alt + Shift + ↑ ↓</dt><dd>Inside a card: move this bit up or down</dd>
       </dl></section>
@@ -1196,15 +1229,15 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
       <h3 id="skTitle">Skill Tree View</h3>
       <label class="hintx">Shape <select class="select" id="skShape"><option value="branches">Branches</option><option value="stars">Constellation</option></select></label>
       <label class="hintx">Show <select class="select" id="skDomain"></select></label>
-      <label class="hintx"><input type="checkbox" id="skProj"> Projects</label>
+      <label class="hintx"><input type="checkbox" id="skProj"> Projects &amp; coursework</label>
       <label class="hintx">Zoom <select class="select" id="skZoom"><option value="fit">Fit</option><option value="0.6">60%</option><option value="0.8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
       <label class="hintx">Look <select class="select" id="skLook"><option value="game">Game</option><option value="plain">Plain</option></select></label>
       <label class="hintx" title="Drag nodes anywhere and they stay there"><input type="checkbox" id="skFree"> Free layout</label>
       <button class="btn small" id="skTidy" type="button" hidden>Tidy up</button>
       <button class="btn small" id="skNew" type="button">+ New skill</button>
-      <button class="btn small" id="skNewProj" type="button">+ New project</button>
+      <button class="btn small" id="skNewProj" type="button">+ New coursework</button>
     </div>
-    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project</span><span><i class="lprj"></i>used in</span></div>
+    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project (from its tags)</span><span><i class="lprj"></i>tagged</span><span><i class="lcw"></i>coursework</span><span><i class="lcu"></i>coursework skill (sk- tag)</span></div>
     <div class="skctx" id="skCtx" hidden role="menu"></div>
     <div class="skwrap"><div class="skmap" id="skMap"></div><div class="sked" id="skEd"></div></div>
     <div class="skmd" id="skMd" hidden>
@@ -1350,6 +1383,15 @@ const ICON = {
   menu:'<path d="M4 6h16M4 12h16M4 18h10"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
   moon:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10Z"/>',
+  // moon phases (Sylvia, 2026-12-11): the lit part is filled
+  newmoon:'<circle cx="12" cy="12" r="8"/>',
+  waxingcrescent:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 1 12 20A5 8 0 0 0 12 4Z"/>',
+  firstquarter:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 1 12 20Z"/>',
+  waxinggibbous:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 1 12 20A5 8 0 0 1 12 4Z"/>',
+  fullmoon:'<circle cx="12" cy="12" r="8" fill="currentColor"/>',
+  waninggibbous:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 0 12 20A5 8 0 0 0 12 4Z"/>',
+  lastquarter:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 0 12 20Z"/>',
+  waningcrescent:'<circle cx="12" cy="12" r="8"/><path fill="currentColor" d="M12 4A8 8 0 0 0 12 20A5 8 0 0 1 12 4Z"/>',
   rise:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v5M9 7l3-3 3 3"/>',
   set:'<path d="M4 18h16M7 14a5 5 0 0 1 10 0M12 4v5M9 6l3 3 3-3"/>',
   cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
@@ -1404,6 +1446,7 @@ const BLOCKS = {
   ring:{label:'Level ring', make:()=>({kind:'ring',text:'4h 20m',note:'of 6h goal',value:72,max:100,size:'m',align:'center'}), variants:[['thin','Thin'],['thick','Thick']]},
   level:{label:'Level bar', make:()=>({kind:'level',text:'',value:30,max:100,note:'XP to next level'}), with:()=>[{kind:'heading',text:'Level 1',size:'s'}]},
   tiles:{label:'Stat tiles', make:()=>({kind:'tiles',variant:'filled',items:[{title:'Label',value:'0'},{title:'Label',value:'0'}]}), variants:[['filled','Filled'],['outline','Outline'],['plain','Plain']], items:true},
+  card:{label:'Card', make:()=>({kind:'tiles',variant:'outline',perRow:1,items:[{icon:'star',title:'Card title',value:'',note:'A few words about it.'}]})},  // a single stat tile: icon, title, value, note
   chips:{label:'Chips', make:()=>({kind:'chips',items:['Tag','Tag']}), variants:[['violet','Violet'],['gold','Gold'],['green','Green']], items:true},
   list:{label:'List', make:()=>({kind:'list',items:['Item one','Item two']}), items:true},
   divider:{label:'Divider', make:()=>({kind:'divider'})},
@@ -1466,11 +1509,13 @@ const partVars = b => (!PARTS[b.kind] || b.kind==='files') ? '' : (b.parts ? par
 const PART_OF = {tiles:{title:'tt',value:'tv',note:'tn'}, files:{title:'fbody',sub:'fbody',type:'ffoot',date:'ffoot'}, level:{text:'lt',note:'ln'}};
 /* ---------- File cards made of adjustable bits: b.fparts = [{key, kind, label, noIcon}] (absent = the three classic bits) ---------- */
 const FPARTS_DEF = [{key:'thumb',kind:'thumb',label:'Picture'},{key:'fbody',kind:'title',label:'Name'},{key:'ffoot',kind:'meta',label:'Type and date'}];
-const FKINDS = {thumb:'Picture', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Tags'};
+const FKINDS = {thumb:'Picture', icon:'Icon', title:'Title and subtitle', meta:'Two small details', text:'Text line', tags:'Chips'};
 const fpartsOf = b => (b.fparts || FPARTS_DEF.filter(p=>!(b.hide||[]).includes(p.key)));
 const fpFields = p => p.key==='fbody' ? ['title','sub'] : p.key==='ffoot' ? ['type','date'] : p.kind==='thumb' ? [] : (p.kind==='title'||p.kind==='meta') ? [p.key, p.key+'2'] : [p.key];
-const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : (PARTS[b?.kind]||[]);
-const partOf = (b, field) => b?.kind==='files' ? fpartsOf(b).find(p=>fpFields(p).includes(field))?.key : PART_OF[b?.kind]?.[field];
+// Stat tiles / Cards can take extra bits too (Sylvia, 2026-12-11): b.xparts = [{key, kind, label}], same kinds as file boxes
+const xpartsOf = b => b?.kind==='tiles' ? (b.xparts||[]) : [];
+const partList = b => b?.kind==='files' ? fpartsOf(b).map(p=>[p.key,p.label]) : [...(PARTS[b?.kind]||[]), ...xpartsOf(b).map(p=>[p.key,p.label])];
+const partOf = (b, field) => b?.kind==='files' ? fpartsOf(b).find(p=>fpFields(p).includes(field))?.key : (PART_OF[b?.kind]?.[field] || xpartsOf(b).find(p=>fpFields(p).includes(field))?.key);
 const pick = a => a[Math.floor(Math.random()*a.length)];
 const R_TITLES = ['Moodboard for the studio','Call the framer','Seed packet list','Glaze test results','Kiln schedule','Brass lamp ideas','Reading nook sketch','Weekly review','Garden plan','Market stall prices','Bookbinding notes','Ambience playlist','Workbench layout','Solar Guardian parts'];
 const R_SUBS = ['Inbox','Projects/Atelier','Reference','Studio','Garden','Daily','x. Organize/Sync','y. Reference/Media'];
@@ -1485,6 +1530,7 @@ function fillPart(f, p){   // random sample content for one bit of one card
   if(p.kind==='title'){ f[a] = pick(R_TITLES); f[c] = pick(R_SUBS); }
   else if(p.kind==='meta'){ f[a] = [pick(R_TAGS), pick(R_TAGS)].join(' · '); f[c] = Math.random()<.5 ? rDate() : `${1+Math.floor(Math.random()*4)} files`; }
   else if(p.kind==='text') f[a] = pick(R_TEXT);
+  else if(p.kind==='icon') f[a] = pick(['star','spark','folder','bookmark','compass','key','paintbrush'].filter(k=>ICON[k]).concat(['star']));
   else if(p.kind==='tags') f[a] = [...new Set([pick(R_TAGS), pick(R_TAGS), pick(R_TAGS)])].slice(0, 1+Math.floor(Math.random()*3)).join(', ');
 }
 function randomizeCards(b){
@@ -1497,6 +1543,7 @@ function fpartHTML(b, p, f, fi, i){
   if(p.kind==='thumb') return `<div class="thumb fpart t${fi%6}"${f.pic ? st.replace('style="', `style="background:center/cover no-repeat url('${esc(f.pic)}');`) : st}></div>`;
   if(p.kind==='title') return `<div class="fbody fpart"${st}>${p.noIcon?'':`<span class="fico">${ic('file')}</span>`}<div class="fmeta"><div class="ft" ${ed('items.'+fi+'.'+a,'title')}>${esc(f[a]??'')}</div><div class="fs" ${ed('items.'+fi+'.'+c,'subtitle')}>${esc(f[c]??'')}</div></div></div>`;
   if(p.kind==='meta') return `<div class="ffoot fpart"${st}><span ${ed('items.'+fi+'.'+a,'detail')}>${esc(f[a]??'')}</span><span ${ed('items.'+fi+'.'+c,'detail')}>${esc(f[c]??'')}</span></div>`;
+  if(p.kind==='icon') return `<div class="ficon fpart"${st}>${ic(f[a]||'star')}</div>`;
   if(p.kind==='text') return `<div class="ftext fpart"${st}><span ${ed('items.'+fi+'.'+a,'text')}>${esc(f[a]??'')}</span></div>`;
   if(p.kind==='tags') return `<div class="ftags fpart"${st}>${editing ? `<span ${ed('items.'+fi+'.'+a,'tags, comma separated')}>${esc(f[a]??'')}</span>` : String(f[a]||'').split(',').map(t=>t.trim()).filter(Boolean).map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`;
   return '';
@@ -1507,6 +1554,26 @@ function addFpart(b, kind){
   const n = b.fparts.filter(p=>p.kind===kind).length, p = {key, kind, label: FKINDS[kind] + (n?` ${n+1}`:'')};
   if(kind==='title' && b.fparts.some(x=>x.kind==='title')) p.noIcon = true;
   b.fparts.push(p); b.items.forEach(f=>fillPart(f,p)); return p;
+}
+const TILE_FIELD = {ti:'icon', tt:'title', tv:'value', tn:'note'};
+function dropTilePart(b, k){ b.hide = [...new Set([...(b.hide||[]), k])]; const f = TILE_FIELD[k]; if(f) b.items.forEach(t=>{ delete t[f]; });
+  if(b.pw){ delete b.pw[k]; if(!Object.keys(b.pw).length) delete b.pw; } if(b.ph){ delete b.ph[k]; if(!Object.keys(b.ph).length) delete b.ph; } }
+// a deleted built-in bit comes back only as a new, empty bit from Add a bit
+function addTilePart(b, k){ b.hide = (b.hide||[]).filter(x=>x!==k); if(!b.hide.length) delete b.hide; const f = TILE_FIELD[k];
+  b.items.forEach(t=>{ if(f && t[f]==null) t[f] = k==='ti' ? 'star' : k==='tv' ? '0' : k==='tt' ? 'Label' : 'Note'; }); }
+function addXpart(b, kind){
+  b.xparts = (b.xparts||[]).map(p=>({...p}));
+  const key = 'p' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2,4);
+  const n = b.xparts.filter(p=>p.kind===kind).length, p = {key, kind, label: FKINDS[kind] + (n?` ${n+1}`:'')};
+  if(kind==='title') p.noIcon = true;
+  b.xparts.push(p); b.items.forEach(f=>fillPart(f,p)); return p;
+}
+function removeXpart(b, key){
+  const p = (b.xparts||[]).find(x=>x.key===key); if(!p) return;
+  b.xparts = b.xparts.filter(x=>x.key!==key); if(!b.xparts.length) delete b.xparts;
+  b.items.forEach(f=>fpFields(p).forEach(k=>delete f[k]));
+  if(b.pw){ delete b.pw[key]; if(!Object.keys(b.pw).length) delete b.pw; }
+  if(b.parts) b.parts = b.parts.filter(k=>k!==key);
 }
 function removeFpart(b, key){
   const p = fpartsOf(b).find(x=>x.key===key); if(!p) return;
@@ -1572,7 +1639,7 @@ function blockHTML(b,bi,cols){
     case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
-        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div></div>`).join('')}</div>`; break;
+        <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
     case 'chips': inner = `<div class="chips">${b.items.map((c,ci)=>{ const chip = `<span class="chip" ${ed('items.'+ci,'tag')}>${esc(c)}</span>`; return editing ? `<span class="bitw">${bitGrip(ci,'chip')}${chip}</span>` : chip; }).join('')}</div>`; break;
     case 'list': inner = b.items.map((c,ci)=>lineHTML(c,ci)).join(''); break;
     case 'divider': inner = oo ? `<div class="orn-div${oo.tint?' t':''}" style="${ornStyle(oo)}"></div>` : ''; break;
@@ -1854,7 +1921,7 @@ function newLayout(name, kind){
 let nameMode = null;
 function askName(mode){
   nameMode = mode;
-  const t = {new:['New dashboard','Create'], save:['Name this layout','Save'], saveas:['Duplicate this dashboard','Duplicate'], rename:[`Rename “${openName}”`,'Rename']}[mode];
+  const t = {new:['New dashboard','Create'], save:['Name this layout','Save'], saveas:['Duplicate this dashboard','Duplicate'], rename:[`Rename “${openName}” and arrange pages`,'Save']}[mode];
   $('nameTitle').textContent = t[0]; $('nameOk').textContent = t[1];
   $('nameInput').value = mode==='rename' ? openName : mode==='saveas' && openName ? `${openName} copy` : '';
   $('nameHint').textContent = '';
@@ -1868,29 +1935,101 @@ function paintFormPick(mode){
   if(!cur || (mode!=='saveas' && mode!=='rename')){ fp.hidden = true; fp.innerHTML = ''; return; }
   const pg = pageOf(cur);
   if(mode==='saveas') fp.innerHTML = `<label><input type="radio" name="fpWhere" value="form" checked> A new form of the page “${esc(pg)}” (the arrows step to it)</label><label><input type="radio" name="fpWhere" value="page"> A new page folder of its own</label>`;
-  else { const pages = pagesIn(layoutProject(cur)).map(p=>p.name);
-    fp.innerHTML = `<label><span class="hintx">Page folder</span><input class="input" id="fpPage" list="fpPages" value="${esc(cur.page||'')}" placeholder="Its own (${esc(cur.name)})" autocomplete="off"><datalist id="fpPages">${pages.map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist></label>
-      <label><span class="hintx">Kind of form</span><select class="select" id="fpKind"><option value="">None</option>${Object.entries(FORMKINDS).map(([k,v])=>`<option value="${k}" ${cur.fkind===k?'selected':''}>${v}</option>`).join('')}</select></label>
-      <p class="hintx" style="margin:0">Pick another page folder to make this dashboard one of its forms. Leave it empty to give it a folder of its own.</p>`; }
+  else { pgRows = pgBuild(layoutProject(cur));
+    fp.innerHTML = `<label><span class="hintx">Kind of page</span><select class="select" id="fpKind"><option value="">None</option>${Object.entries(FORMKINDS).map(([k,v])=>`<option value="${k}" ${cur.fkind===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <div class="pglbar"><span class="hintx">Pages in ${esc(projOf(layoutProject(cur))?.name||'this project')}: drag ⠿ or use the arrows. → makes a sub-page, ← makes it a regular page again.</span><button class="btn small" type="button" id="pgAddF">＋ Folder</button></div>
+      <div class="pgl" id="pgList"></div>`;
+    paintPgList(); }
   fp.hidden = false;
 }
+/* The page list in the rename modal: rows in order, folder headers ({t:'f'}) and pages ({t:'p', sub}).
+   A sub-page belongs to the folder above it; the row right under a folder header is always in it. Saved as
+   doc.page (folder name) and doc.ord (position). Folders without pages are dropped on save. */
+let pgRows = null, pgDrag = null;
+function pgBuild(key){ const rows = [];
+  pagesIn(key).forEach(pg=>{ if(pg.forms.length===1 && pg.forms[0].name===pg.name) rows.push({t:'p', name:pg.name});
+    else { rows.push({t:'f', name:pg.name}); pg.forms.forEach(f=>rows.push({t:'p', name:f.name, sub:true})); } });
+  return rows; }
+function pgNorm(){ pgRows.forEach((r,i)=>{ if(r.t!=='p') return; const prev = pgRows[i-1];
+  if(prev && prev.t==='f') r.sub = true; else if(r.sub && !(prev && prev.t==='p' && prev.sub)) r.sub = false; }); }
+// a block = a regular page, or a folder header with its sub-pages
+const pgBlock = i => { if(pgRows[i].t!=='f') return [i, i+1]; let j = i+1; while(j<pgRows.length && pgRows[j].t==='p' && pgRows[j].sub) j++; return [i, j]; };
+function paintPgList(){ pgNorm();
+  const L = $('pgList'); if(!L) return;
+  L.innerHTML = pgRows.map((r,i)=>{ const next = pgRows[i+1], endF = r.t==='p' && r.sub && !(next && next.t==='p' && next.sub);
+    const btn = (a,t,l,off) => `<button type="button" data-pga="${a}" data-i="${i}" title="${t}" aria-label="${t}" ${off?'disabled':''}>${l}</button>`;
+    if(r.t==='f') return `<div class="pgr f" draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="dash">—</span><input data-pgf="${i}" value="${esc(r.name)}" aria-label="Folder name"><span class="dash">—</span>${btn('up','Move the folder up','↑',i===0)}${btn('down','Move the folder down','↓',pgBlock(i)[1]>=pgRows.length)}${btn('unf','Remove the folder (its pages stay)','✕')}</div>`;
+    return `<div class="pgr p${r.sub?' sub':''}${r.name===openName?' cur':''}" draggable="true" data-i="${i}"><span class="grip" aria-hidden="true">⠿</span><span class="nm" title="${esc(r.name)}">${esc(r.name)}</span>${btn('out','Make it a regular page','←',!r.sub)}${btn('in','Make it a sub-page','→',r.sub)}${btn('up','Move up','↑',i===0)}${btn('down','Move down','↓',i===pgRows.length-1)}</div>` + (endF ? '<div class="pgend" aria-hidden="true"></div>' : ''); }).join('') || '<p class="hintx">No pages yet.</p>';
+}
+function pgMoveRows(from, to, n){ const part = pgRows.splice(from, n); if(to>from) to -= n; pgRows.splice(to, 0, ...part); return to; }
+function pgAct(a, i){ const r = pgRows[i]; if(!r) return;
+  if(r.t==='f'){ const [s,e] = pgBlock(i);
+    if(a==='up' && s>0){ let k = s-1; if(pgRows[k].t==='p' && pgRows[k].sub){ while(k>0 && !(pgRows[k].t==='f')) k--; } pgMoveRows(s, k, e-s); }
+    if(a==='down' && e<pgRows.length){ const [, e2] = pgBlock(e); pgMoveRows(s, e2, e-s); }
+    if(a==='unf'){ for(let k=s+1;k<e;k++) pgRows[k].sub = false; pgRows.splice(s,1); } }
+  else {
+    if(a==='up' && i>0){ const prev = pgRows[i-1];
+      if(r.sub){ if(prev.t==='f'){ pgRows.splice(i,1); pgRows.splice(i-1,0,{...r, sub:false}); } else pgMoveRows(i, i-1, 1); }
+      else if(prev.t==='p' && prev.sub){ r.sub = true; pgMoveRows(i, i-1, 1); }   // steps into the folder above, as its last page
+      else if(prev.t==='p') pgMoveRows(i, i-1, 1);
+      else { pgMoveRows(i, i-1, 1); } }
+    if(a==='down' && i<pgRows.length-1){ const next = pgRows[i+1];
+      if(r.sub && !(next.t==='p' && next.sub)){ r.sub = false; }                      // steps out under the folder
+      else if(next.t==='f'){ pgRows.splice(i,1); pgRows.splice(i+1,0,{...r, sub:true}); }   // steps into the folder below, as its first page
+      else pgMoveRows(i, i+2, 1); }
+    if(a==='out' && r.sub){ const f = (()=>{ let k = i; while(k>0 && pgRows[k].t!=='f') k--; return k; })(); const [, e] = pgBlock(f); r.sub = false; pgMoveRows(i, e, 1); }
+    if(a==='in' && !r.sub){ const prev = pgRows[i-1];
+      if(prev && ((prev.t==='p' && prev.sub) || prev.t==='f')) r.sub = true;
+      else { pgRows.splice(i, 0, {t:'f', name:pgFreeName()}); pgRows[i+1].sub = true; } } }
+  paintPgList(); }
+const pgFreeName = () => { let n = 'New folder', k = 2; while(pgRows.some(r=>r.name===n)) n = `New folder ${k++}`; return n; };
+$('formPick').addEventListener('click', e=>{
+  if(e.target.closest('#pgAddF')){ pgRows.push({t:'f', name:pgFreeName()}); paintPgList(); $('pgList').querySelector(`[data-pgf="${pgRows.length-1}"]`)?.select(); return; }
+  const b = e.target.closest('[data-pga]'); if(b && !b.disabled) pgAct(b.dataset.pga, +b.dataset.i); });
+$('formPick').addEventListener('input', e=>{ const f = e.target.closest('[data-pgf]'); if(f) pgRows[+f.dataset.pgf].name = f.value; });
+$('formPick').addEventListener('keydown', e=>{ if(e.target.closest('[data-pgf]') && e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); e.target.blur(); } });
+$('formPick').addEventListener('dragstart', e=>{ const r = e.target.closest?.('.pgr'); if(!r || e.target.closest('input')) return; pgDrag = +r.dataset.i; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', String(pgDrag)); }catch(_){} });
+$('formPick').addEventListener('dragover', e=>{ const r = e.target.closest?.('.pgr'); if(pgDrag==null || !r) return; e.preventDefault();
+  const below = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2;
+  $('pgList').querySelectorAll('.drop-a,.drop-b').forEach(x=>x.classList.remove('drop-a','drop-b')); r.classList.add(below?'drop-a':'drop-b'); });
+$('formPick').addEventListener('dragend', ()=>{ pgDrag = null; $('pgList')?.querySelectorAll('.drop-a,.drop-b,.dragging').forEach(x=>x.classList.remove('drop-a','drop-b','dragging')); });
+$('formPick').addEventListener('drop', e=>{ const r = e.target.closest?.('.pgr'); if(pgDrag==null || !r) return; e.preventDefault();
+  const from = pgDrag, at = +r.dataset.i, below = e.clientY > r.getBoundingClientRect().top + r.offsetHeight/2; pgDrag = null;
+  const src = pgRows[from], tgt = pgRows[at]; const [s, en] = pgBlock(from), n = en - s;
+  let to = below ? (tgt.t==='f' ? at+1 : at+1) : at;
+  if(src.t==='f'){ if(tgt.t==='p' && tgt.sub){ let k = at; while(k>0 && pgRows[k].t!=='f') k--; to = below ? pgBlock(k)[1] : k; } else if(below && tgt.t==='f') to = pgBlock(at)[1];
+    if(to>s && to<en){ paintPgList(); return; } pgMoveRows(s, to, n); }
+  else { src.sub = (tgt.t==='p' && tgt.sub) || (below && tgt.t==='f');
+    if(!below && tgt.t==='p' && tgt.sub && pgRows[at-1]?.t==='f') src.sub = true;
+    if(to!==from && to!==from+1) pgMoveRows(from, to, 1); }
+  paintPgList(); });
+// check the folders before saving: a name each, and none that clash with a page outside them
+function pgProblem(){ pgNorm(); const seen = new Set(), loose = new Set(pgRows.filter(r=>r.t==='p' && !r.sub).map(r=>r.name));
+  for(const [i,r] of pgRows.entries()){ if(r.t!=='f') continue; const nm = r.name.trim(); if(!nm) return 'Give every folder a name.';
+    if(seen.has(nm)) return `There are two folders called “${nm}”.`; if(loose.has(nm)) return `“${nm}” is already the name of a page outside it. Pick another folder name.`; seen.add(nm); }
+  return ''; }
+async function pgApply(also){ let folder = null; const writes = also ? [also] : [];
+  pgRows.forEach((r,i)=>{ if(r.t==='f'){ folder = r.name.trim(); return; } const d = saved[r.name]; if(!d) return;
+    const pg = r.sub ? folder : null, was = JSON.stringify([d.page||null, d.ord??null, d.fi??null]);
+    if(pg) d.page = pg; else delete d.page; d.ord = i; delete d.fi;
+    if(JSON.stringify([d.page||null, d.ord, null])!==was && !writes.includes(d)) writes.push(d); });
+  await Promise.all(writes.map(d=>saveMeta(d.name, d))); return writes.length; }
 async function nameOk(){
   const to = $('nameInput').value.trim();
   if(!to){ $('nameHint').textContent = 'Type a name first.'; return; }
   if(saved[to] && to!==openName){ $('nameHint').textContent = `There's already a layout called “${to}”. Pick another name.`; return; }
+  if(nameMode==='rename' && pgRows){ const pr = pgProblem(); if(pr){ $('nameHint').textContent = pr; return; } }
   $('nameDlg').close();
   if(saved[to] && nameMode==='new'){ $('nameHint').textContent = `There's already a layout called “${to}”. Pick another name.`; return; }
   if(nameMode==='new'){ $('nameDlg').close(); await newLayout(to, newKind); status(`Made the new ${KINDS[newKind].label.toLowerCase()} “${to}”. Add sections from the Section menu.`); return; }
   if(nameMode==='rename'){
-    const pgIn = $('fpPage') ? $('fpPage').value.trim() : null, kd = $('fpKind') ? $('fpKind').value : null;
-    const was = openName; await doRename(was, to); const doc = saved[to]; if(!doc) return;
-    if(pgIn!==null){ const tgt = pgIn && pgIn!==to ? pgIn : '';
-      if(tgt !== (doc.page && doc.page!==to ? doc.page : '')){
-        if(tgt){ const sib = Object.values(saved).filter(x=>x!==doc && layoutProject(x)===layoutProject(doc) && pageOf(x)===tgt); doc.page = tgt; doc.fi = Math.max(-1, ...sib.map(x=>x.fi||0)) + 1; }
-        else { delete doc.page; delete doc.fi; } }
-      if(kd) doc.fkind = kd; else delete doc.fkind;
-      await saveMeta(to); renderPicker();
-      status(doc.page ? `“${to}” is now in the page folder “${doc.page}” (form ${formsOf(doc).indexOf(doc)+1} of ${formsOf(doc).length}).` : `“${to}” has a page folder of its own.`); }
+    const kd = $('fpKind') ? $('fpKind').value : null, was = openName;
+    const cur = saved[was]; let kindCh = false;
+    if(cur && kd!==null && (cur.fkind||'')!==kd){ if(kd) cur.fkind = kd; else delete cur.fkind; kindCh = true; }
+    const moved = pgRows ? await pgApply(kindCh ? cur : null) : 0; pgRows = null;
+    if(kindCh && !moved) await saveMeta(was, cur);
+    await doRename(was, to, cur); renderPicker();
+    status(to!==was ? `Renamed “${was}” to “${to}”.` : moved ? `Saved the changes.` : 'Nothing changed.');
     return; }
   if(nameMode==='saveas' && openName && saved[openName]){
     const where = document.querySelector('input[name="fpWhere"]:checked')?.value || 'form', cur = saved[openName];
@@ -1903,15 +2042,15 @@ async function nameOk(){
 }
 $('nameOk').addEventListener('click', nameOk);
 $('kindPick').addEventListener('click', e=>{ const b = e.target.closest('[data-kind]'); if(!b) return; newKind = b.dataset.kind; paintKinds(); $('nameInput').focus(); });
-$('nameCancel').addEventListener('click',()=>$('nameDlg').close());
+$('nameCancel').addEventListener('click',()=>{ pgRows = null; $('nameDlg').close(); });
 $('nameInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); nameOk(); } });
 $('renameBtn').addEventListener('click',()=>{
   if(!openName || !saved[openName]){ status('Open a saved layout first, then rename it.'); return; }
   askName('rename');
 });
-async function doRename(from, to){
+async function doRename(from, to, src){
   if(to===from) return;
-  const doc = {...clone(saved[from]), name:to, updatedAt:new Date().toISOString()};
+  const doc = {...clone(src||saved[from]), name:to, updatedAt:new Date().toISOString()};
   if(!doc.page && Object.values(saved).some(x=>x.name!==from && x.page===from && layoutProject(x)===layoutProject(doc))) doc.page = from;
   try{
     if(col){
@@ -2065,6 +2204,7 @@ function render(){
   if(!selW()){ selUid=null; selBlock=null; swapping=false; addOpen=false; }
   const sw = selW(); if(sw && (selBlock===null || selBlock>=sw.blocks.length)) selBlock = null;
   if(!sw || selBlock===null){ multiSel = []; lineSel = null; }
+  if(partSel && (partSel.uid!==selUid || partSel.bi!==selBlock || $('app').classList.contains('preview'))) partSel = null;
   multiW = sw ? multiW.filter(u=>u!==selUid && widgets.some(x=>x.uid===u)) : [];
   if(lineSel && sw && (lineSel.bi!==selBlock || !Array.isArray(sw.blocks[selBlock]?.items))) lineSel = null;
   if(lineSel) lineSel.idx = lineSel.idx.filter(k=>k<sw.blocks[selBlock].items.length);
@@ -2105,6 +2245,7 @@ function render(){
   slimDividerRows(c);
   fitRows(c);
   paintCardBoxes(c);
+  paintPartHeights(c); paintPartSel();
   if(fixOldH){ // layouts saved before heights were exact: a Height that is smaller than the content goes back to Auto
     fixOldH = false; let n = 0;
     c.querySelectorAll(':scope>.w.cut').forEach(el=>{ const w = widgets[+el.dataset.i]; if(w){ delete G(w).h; n++; } });
@@ -2428,6 +2569,7 @@ function applyTheme(){
    {input,value,set} a text or number box, {run} an action. */
 const nums = (from,to,step=1) => { const a=[]; for(let n=from;n<=to+1e-9;n+=step) a.push([n, n===0.5?'½':String(n)]); return a; };
 function menuTree(){
+  let partsNode = null;   // Arrange bits lives in the Bit menu (Sylvia, 2026-12-11)
   const w = selW(), i = selIndex(), b = w && selBlock!==null ? w.blocks[selBlock] : null;
   const size = curSize(), wide = size==='wide';
   const T = [];
@@ -2551,6 +2693,7 @@ function menuTree(){
         K.push({id:'vis', label:`Visible ${unitName}s`, choices:nums(1,10).map(([n])=>[n, `${n} ${unitName}${n>1?'s':''}`]), cur:b.vis||defVis(b), set:v=>all.forEach(t=>{ t.vis=+v; })});
       }
     }
+    if(b.kind==='tiles' && (b.hide||[]).some(h=>xpartsOf(b).some(p=>p.key===h))){ xpartsOf(b).filter(p=>b.hide.includes(p.key)).forEach(p=>removeXpart(b, p.key)); b.hide = b.hide.filter(h=>PARTS.tiles.some(([k])=>k===h)); if(!b.hide.length) delete b.hide; }
     if(PARTS[b.kind]){
       const isF = b.kind==='files', ord = partOrder(b).filter(k=>isF || !(b.hide||[]).includes(k)), name = Object.fromEntries(partList(b));
       const fp = k => fpartsOf(b).find(p=>p.key===k);
@@ -2558,12 +2701,17 @@ function menuTree(){
       const setPst = (k, key, v) => all.forEach(t=>{ if(t.kind!==b.kind) return; t.pst = JSON.parse(JSON.stringify(t.pst||{})); const o = t.pst[k] = t.pst[k]||{}; if(v) o[key]=v; else delete o[key]; if(!Object.keys(o).length) delete t.pst[k]; if(!Object.keys(t.pst).length) delete t.pst; });
       const setPw = (k, v) => all.forEach(t=>{ if(t.kind!==b.kind) return; t.pw = {...(t.pw||{})}; if(v) t.pw[k]=v; else delete t.pw[k]; if(!Object.keys(t.pw).length) delete t.pw; });
       const unit = b.kind==='level' ? 'bar' : 'card';
-      const gone = isF ? [] : (PARTS[b.kind]||[]).filter(([k])=>(b.hide||[]).includes(k));
-      K.push({id:'parts', label:'Arrange bits', kids:[
+      const gone = isF ? [] : partList(b).filter(([k])=>(b.hide||[]).includes(k));
+      partsNode = ({id:'parts', label:'Arrange bits', kids:[
         ...ord.map((k,i)=>({id:'p-'+k, label:`${i+1}. ${name[k]}`, kids:[
           isF && {id:'pname', label:'Name', input:'text', value:name[k], set:v=>{ v=v.trim(); if(!v) return; b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, label:v}:{...p}); delete b.hide; }},
           isF && fp(k)?.kind==='title' && {id:'picon', label:'Icon', choices:[['','Show'],['off','Hide']], cur:fp(k).noIcon?'off':'', set:v=>{ b.fparts = fpartsOf(b).map(p=>p.key===k?{...p, noIcon:!!v||undefined}:{...p}); delete b.hide; }},
+          ...(()=>{ const ip = [...(isF ? fpartsOf(b) : xpartsOf(b))].find(p=>p.key===k && p.kind==='icon'); if(!ip) return [];
+            return [{id:'piall', label:'Same icon on every card', grid:['',...PICKABLE], cur:'', set:v=>{ b.items.forEach(t=>{ t[k] = v||'star'; }); }},
+              {id:'pieach', label:'Icon per card', kids:b.items.map((t,ti)=>({id:'c'+ti, label:`Card ${ti+1} · ${bitText(b,t)||''}`, grid:['',...PICKABLE], cur:t[k]||'', set:v=>{ t[k] = v||'star'; }}))}]; })(),
           {id:'pw', label:'Width', choices:PW_CHOICES, cur:b.pw?.[k]||'', set:v=>setPw(k, v)},
+          {id:'pa', label:'Align in card', choices:[['','Left'],['center','Center'],['right','Right (flush)']], cur:b.pa?.[k]||'', set:v=>all.forEach(t=>{ if(t.kind!==b.kind) return; t.pa = {...(t.pa||{})}; if(v) t.pa[k] = v; else delete t.pa[k]; if(!Object.keys(t.pa).length) delete t.pa; })},
+          {id:'ph', label:'Height', choices:[['','Auto'],...[16,20,24,28,32,40,48,56,64,80,96,120,160].map(n=>[String(n), n+'px'])], cur:String(b.ph?.[k]||''), set:v=>all.forEach(t=>{ if(t.kind!==b.kind) return; t.ph = {...(t.ph||{})}; if(v) t.ph[k] = +v; else delete t.ph[k]; if(!Object.keys(t.ph).length) delete t.ph; })},
           b.kind==='level' && k!=='xp' && {id:'pz', label:'Size', choices:[['','Default'],['xs','Tiny'],['s','Small'],['m','Medium'],['l','Large'],['xl','Huge'],['xxl','Giant']], cur:b.pst?.[k]?.size||'', set:v=>setPst(k,'size',v)},
           b.kind==='level' && k!=='xp' && {id:'pc', label:'Colour', choices:COLORS.map(([v,l])=>[v,v?l:'Default']), swatch:Object.fromEntries(COLORS.map(c=>[c[0],c[2]])), cur:b.pst?.[k]?.color||'', set:v=>setPst(k,'color',v)},
           {id:'up', label:'Move up', disabled:i===0, run:()=>move(k,-1)},
@@ -2571,10 +2719,15 @@ function menuTree(){
           isF && {id:'pfill', label:'New sample content', run:()=>{ b.items.forEach(f=>fillPart(f, fp(k))); status(`New sample content in ${name[k]}.`); }},
           {id:'del', label:'Remove', danger:true, disabled:ord.length<2, run:()=>{
             if(isF) all.forEach(t=>{ if(t.kind==='files') removeFpart(t, k); });
+            else if(xpartsOf(b).some(p=>p.key===k)) all.forEach(t=>{ if(t.kind==='tiles') removeXpart(t, k); });
+            else if(b.kind==='tiles') all.forEach(t=>{ if(t.kind==='tiles') dropTilePart(t, k); });
             else all.forEach(t=>{ if(t.kind===b.kind){ t.hide=[...new Set([...(t.hide||[]),k])]; } });
             status(`Removed ${name[k]} from every ${unit} in this block.`); }},
         ].filter(Boolean)})),
         isF ? {id:'addbit', label:'Add a bit', kids:Object.entries(FKINDS).map(([kk,l])=>({id:'a-'+kk, label:l, run:()=>{ const p = addFpart(b, kk); status(`Added ${p.label} to every card, filled with sample content. Click any of it to change it.`); }}))}
+            : b.kind==='tiles' ? {id:'addbit', label:'Add a bit', kids:[
+                ...[['tt','Label'],['tv','Value'],['tn','Note']].filter(([k])=>(b.hide||[]).includes(k)).map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, k); }); status(`Added ${l} to every card. Click it to change it.`); }})),
+                ...Object.entries(FKINDS).map(([kk,l])=>({id:'x-'+kk, label:l, run:()=>{ if(kk==='icon' && (b.hide||[]).includes('ti')){ all.forEach(t=>{ if(t.kind==='tiles') addTilePart(t, 'ti'); }); status('Added an icon to every card.'); return; } const p = addXpart(b, kk); all.forEach(t=>{ if(t!==b && t.kind==='tiles'){ t.xparts = [...(t.xparts||[]), {...p}]; t.items.forEach(f=>fillPart(f,p)); } }); status(`Added ${p.label} to every card, filled with sample content. Click it to change it.`); }}))]}
             : gone.length ? {id:'addbit', label:'Add a bit', kids:gone.map(([k,l])=>({id:'a-'+k, label:l, run:()=>{ all.forEach(t=>{ if(t.kind===b.kind){ t.hide=(t.hide||[]).filter(x=>x!==k); if(!t.hide.length) delete t.hide; } }); status(`${l} is back.`); }}))} : null,
         b.kind!=='level' || true ? {id:'rand', label:'Randomize content', run:()=>{ all.forEach(t=>{ if(t.kind===b.kind) randomizeCards(t); }); status(`New sample content in every ${unit}.`); }} : null,
       ].filter(Boolean)});
@@ -2678,7 +2831,14 @@ function menuTree(){
     K.push({id:'down', label:'Move later', run:()=>moveBlock(1)});
     K.push({id:'delete', label:many?`Delete ${all.length} blocks`:'Delete block', danger:true, close:true, run:()=>deleteSelectedBlocks()});
     T.push({id:'blockset', icon:'block', label:many?'Blocks':'Block', note:many?`${all.length} selected`:(b.name||def.label), kids:[ADD.block, ...K]});
-    const bitG = bitMenu(w, b, many); if(bitG) T.push(bitG);
+    const bitG = bitMenu(w, b, many);
+    const addB = partsNode?.kids.find(x=>x.id==='addbit') || null;   // Add a bit sits in the Bit menu itself (Sylvia, 2026-12-11)
+    if(addB) partsNode.kids = partsNode.kids.filter(x=>x!==addB);
+    const pSelNode = partsNode && partSel && partSel.uid===w.uid && partSel.bi===selBlock ? partsNode.kids.find(x=>x.id==='p-'+partSel.k) : null;
+    if(pSelNode && bitG){ bitG.kids = [...(addB?[addB]:[]), {...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(pSelNode) T.push({id:'bit', icon:'gem', label:'Bit', note:pSelNode.label.replace(/^\d+\. /,''), kids:[...(addB?[addB]:[]), {...pSelNode, id:'psel', label:`Selected bit · ${pSelNode.label.replace(/^\d+\. /,'')}`, open:true}, partsNode]});
+    else if(bitG){ if(partsNode) bitG.kids = [...(addB?[addB]:[]), partsNode, ...bitG.kids]; T.push(bitG); }
+    else if(partsNode) T.push({id:'bit', icon:'gem', label:'Bit', note:'Arrange bits', kids:[...(addB?[addB]:[]), partsNode]});
   }
   // Accessories: mechanisms that aren't a section, block or bit themselves (scroll bars so far)
   if(w){
@@ -2836,7 +2996,6 @@ function openSaved(v, push){
   const k = layoutProject(saved[v]);
   if(k!==curProject && projOf(k)){ curProject = k; try{ localStorage.setItem('atelier-project', k); }catch(_){} }
   load(saved[v]);
-  if(curTab==='skills' && !curProj().skills) setTab('creator');
   renderTabs(); renderPicker(); if(curTab==='files') renderFiles(); if(curTab==='conns'){ renderBay(); drawCables(); }
   backState(); return true;
 }
@@ -3008,10 +3167,14 @@ addEventListener('resize',()=>{ if(flyPath.length) renderFly(); });
 let pageIdx = -1;
 const FORMKINDS = {screen:'Screen', stage:'Stage', layout:'Layout', theme:'Theme'};
 const pageOf = l => l?.page || l?.name;
-const formSort = (a,b) => (a.fi||0)-(b.fi||0) || String(a.name).localeCompare(String(b.name));
+const ordOf = x => x.ord ?? 1e9;
+const formSort = (a,b) => ordOf(a)-ordOf(b) || (a.fi||0)-(b.fi||0) || String(a.name).localeCompare(String(b.name));
 const formsOf = l => l ? Object.values(saved).filter(x=>layoutProject(x)===layoutProject(l) && pageOf(x)===pageOf(l)).sort(formSort) : [];
 const pagesIn = key => { const m = new Map(); Object.values(saved).filter(x=>layoutProject(x)===key).forEach(x=>{ const p = pageOf(x); if(!m.has(p)) m.set(p, []); m.get(p).push(x); });
-  return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([name, L])=>({name, forms:L.sort(formSort)})); };
+  return [...m.entries()].map(([name, L])=>({name, forms:L.sort(formSort)})).sort((a,b)=>ordOf(a.forms[0])-ordOf(b.forms[0]) || a.name.localeCompare(b.name)); };
+// folders folded in the project menu (key|folder), kept in this browser
+const foldedSet = (()=>{ try{ return new Set(JSON.parse(localStorage.getItem('atelier-folded')||'[]')); }catch(_){ return new Set(); } })();
+const foldKeep = () => { try{ localStorage.setItem('atelier-folded', JSON.stringify([...foldedSet])); }catch(_){} };
 const savedList = () => formsOf(saved[openName]);
 function renderPager(){
   const L = savedList(), cur = openName;
@@ -3029,7 +3192,7 @@ function flip(d){
   const f = L[pageIdx]; status(`Form ${pageIdx+1} of ${L.length}: “${f.name}”${f.fkind&&FORMKINDS[f.fkind]?` (${FORMKINDS[f.fkind]})`:''}.`);
 }
 let nextMeta = null;   // page folder for the next new save (Save as new › a new form of this page)
-async function saveMeta(name){ const doc = saved[name]; if(!doc) return;
+async function saveMeta(name, d){ const doc = d || saved[name]; if(!doc) return;
   try{ if(col) await col.doc(slug(name)).set(doc); else localSave(); }catch(err){ status(`Couldn't save “${name}”: ${err?.message||err?.code||'unknown error'}.`); } }
 $('pagePrev').addEventListener('click',()=>flip(-1));
 $('pageNext').addEventListener('click',()=>flip(1));
@@ -3130,6 +3293,13 @@ document.addEventListener('keydown',e=>{
   const w = selW(); if(!w || $('app').classList.contains('preview')) return;
   e.preventDefault(); e.stopPropagation();
   document.activeElement?.isContentEditable && document.activeElement.blur();
+  // a picked bit inside a card: Ctrl + arrows move it one spot earlier (← ↑) or later (→ ↓), Ctrl + Shift all the way
+  if(partSel && partSel.uid===w.uid && w.blocks[partSel.bi]){ const b = w.blocks[partSel.bi], k = partSel.k, back = d[0]<0 || d[1]<0;
+    const o = partOrder(b), vis = o.filter(x=>!(b.hide||[]).includes(x) || x===k), i = vis.indexOf(k), j = hug ? (back ? 0 : vis.length-1) : i + (back ? -1 : 1);
+    const nm = Object.fromEntries(partList(b));
+    if(i<0 || j<0 || j>=vis.length || j===i){ status(`${nm[k]||'The bit'} is already ${back?'first':'last'}.`); return; }
+    const t = vis[j], rest = o.filter(x=>x!==k), at = rest.indexOf(t); rest.splice(back ? at : at+1, 0, k); b.parts = rest;
+    render(); status(`Moved ${nm[k]||'the bit'} ${hug ? (back?'to the start':'to the end') : (back?'one spot earlier':'one spot later')} in every card.`); return; }
   const [dx, dy] = d;
   if(selBlock!==null){
     const cols = icols(w), idx = [selBlock, ...multiSel].filter(k=>w.blocks[k]);
@@ -3408,7 +3578,7 @@ document.addEventListener('fullscreenchange',()=>{ const on=!!document.fullscree
 function renderPicker(){
   renderPager();
   const names = Object.keys(saved).filter(n=>inProject(saved[n])).sort(), cur = openName;
-  $('layoutTitle').textContent = cur || 'Untitled layout';
+  $('layoutTitle').textContent = (()=>{ try{ return curTab==='skills'; }catch(_){ return false; } })() ? 'Skills' : cur || 'Untitled layout';
   $('titleStar').hidden = !(cur && saved[cur]?.starred);
   renderProjMenu();
   const st = !!(cur && saved[cur]?.starred);
@@ -3426,8 +3596,8 @@ function renderProjMenu(){
     const names = Object.keys(saved).filter(n=>layoutProject(saved[n])===p.key).sort();
     const pages = pagesIn(p.key);
     const pageHTML = pg => pg.forms.length===1 && pg.forms[0].name===pg.name ? dash(pg.name)
-      : `<button class="lm-i lm-pg" role="option" data-open="${esc((pg.forms.find(f=>f.name===cur)||pg.forms[0]).name)}" title="Page folder: ${pg.forms.length} form${pg.forms.length>1?'s':''}"><span class="lk">📁</span><span class="nm">${esc(pg.name)}</span><span class="pc">${pg.forms.length}</span></button>`
-        + pg.forms.map((f,i)=>`<button class="lm-i lm-f" role="option" aria-selected="${f.name===cur && layoutProject(f)===curProject}" data-open="${esc(f.name)}"><span class="nm">${i+1}. ${esc(f.name)}</span>${f.fkind&&FORMKINDS[f.fkind]?`<span class="fk">${FORMKINDS[f.fkind]}</span>`:''}${f.starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`).join('');
+      : (fk => `<button class="lm-i lm-pg" role="option" data-fold="${esc(fk)}" aria-expanded="${!foldedSet.has(fk)}" title="${foldedSet.has(fk)?'Unfold':'Fold'} this folder (${pg.forms.length} page${pg.forms.length>1?'s':''})"><span class="fa">${foldedSet.has(fk)?'▸':'▾'}</span><span class="nm">${esc(pg.name)}</span><span class="pc">${pg.forms.length}</span></button>`)(p.key+'|'+pg.name)
+        + (foldedSet.has(p.key+'|'+pg.name) ? '' : pg.forms.map((f,i)=>`<button class="lm-i lm-f" role="option" aria-selected="${f.name===cur && layoutProject(f)===curProject}" data-open="${esc(f.name)}"><span class="nm">${esc(f.name)}</span>${f.fkind&&FORMKINDS[f.fkind]?`<span class="fk">${FORMKINDS[f.fkind]}</span>`:''}${f.starred?'<span class="st" title="Starred: opens first">★</span>':''}</button>`).join(''));
     return `<div class="pm-g${p.key===curProject?' cur':''}"><div class="pm-h"><button class="lm-i lm-proj" role="option" data-proj="${p.key}" title="Switch to ${esc(p.name)}"><span class="nm">${esc(p.name)}</span>${p.skills?'<span class="pk" title="Has a skill tree">🌳</span>':''}<span class="pc">${names.length}</span></button><button class="pm-e" type="button" data-pedit="${p.key}" title="Project settings" aria-label="Settings for ${esc(p.name)}"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16Z"/><path d="m13.5 6.5 4 4"/></svg></button></div>`
       + (pages.length ? pages.map(pageHTML).join('') : '<div class="lm-none">No dashboards yet.</div>') + '</div>';
   }).join('')
@@ -3443,6 +3613,7 @@ $('projMenu').addEventListener('click',e=>{
   if(e.target.closest('[data-new]')){ showMenu(false); askName('new'); return; }
   if(e.target.closest('[data-newproj]')){ showMenu(false); openProjDlg(null); return; }
   const pe = e.target.closest('[data-pedit]'); if(pe){ showMenu(false); openProjDlg(pe.dataset.pedit); return; }
+  const fd = e.target.closest('[data-fold]'); if(fd){ const k = fd.dataset.fold; foldedSet.has(k) ? foldedSet.delete(k) : foldedSet.add(k); foldKeep(); renderProjMenu(); $('projMenu').querySelector(`[data-fold="${CSS.escape(k)}"]`)?.focus(); return; }
   const pr = e.target.closest('[data-proj]'); if(pr){ showMenu(false); switchProject(pr.dataset.proj); return; }
   const it = e.target.closest('[data-open]'); if(!it) return;
   const v = it.dataset.open; showMenu(false); if(!saved[v]) return;
@@ -4836,6 +5007,7 @@ document.addEventListener('focusin',e=>{ const f = e.target.closest?.('#canvas .
 function bitTarget(){
   const w = selW(); if(!w) return null;
   if(lineSel && lineSel.idx.length && w.blocks[lineSel.bi]){ const b = w.blocks[lineSel.bi], n = lineSel.idx.length; return {kind:'picked', b, label:`${n} picked ${unitOf(b)}${n>1?'s':''}`}; }
+  if(partSel && partSel.uid===selUid && w.blocks[partSel.bi]){ const b = w.blocks[partSel.bi]; const nm = Object.fromEntries(partList(b))[partSel.k]; if(nm) return {kind:'part', b, part:partSel.k, label:`${nm} in every card`}; }
   if(!lastBit || lastBit.uid!==selUid) return null;
   const b = w.blocks[lastBit.bi]; if(!b) return null;
   const m = /^items\.(\d+)(?:\.(\w+))?$/.exec(lastBit.f);
@@ -4852,7 +5024,9 @@ function deleteBit(){
   if(t.kind==='picked'){ const items = takeLines(); status(`Deleted ${items.length} ${unitOf(t.b)}${items.length>1?'s':''}.`); }
   else if(t.kind==='item'){ itemSplice(t.b, t.k, 1); if(!t.b.items.length) t.b.items.push(t.b.kind==='chips'?'Tag':t.b.kind==='tiles'?{title:'Label',value:'0'}:'New item'); istClean(t.b); lineSel=null; status(`Deleted ${t.label.split(' · ')[0].toLowerCase()}. Undo brings it back.`); }
   else if(t.b.kind==='files'){ removeFpart(t.b, t.part); status(`Removed the ${t.label.toLowerCase()}.`); }
-  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; status(`Removed the ${t.label.toLowerCase()}. Add it again from Arrange bits › Add a bit.`); }
+  else if(xpartsOf(t.b).some(p=>p.key===t.part)){ removeXpart(t.b, t.part); partSel = null; status(`Removed the ${t.label.toLowerCase()}.`); }
+  else if(t.b.kind==='tiles'){ dropTilePart(t.b, t.part); partSel = null; status(`Deleted the ${t.label.toLowerCase()}.`); }
+  else { t.b.hide = [...new Set([...(t.b.hide||[]), t.part])]; partSel = null; status(`Removed the ${t.label.toLowerCase()}. Add it again from Bit › Add a bit.`); }
   lastBit = null;
 }
 function renderDeleteMenu(){
@@ -5252,7 +5426,7 @@ const BW_STEPS = [0.25, 1/3, 0.5, 2/3, 0.75, 1];
 const bwStr = f => f>=0.999 ? '' : String(Math.round(f*10000)/10000);
 /* A handle on the right edge of a bit inside a card (icon, label, value, note…), shown while you hover it.
    Dragging snaps its width to ¼ ⅓ ½ ⅔ ¾ or the full row, for every card in the block. */
-const PART_SEL = '.tile>.ti,.tile>.tt,.tile>.tv,.tile>.tn,.k-level>.lt,.k-level>.xp,.k-level>.ln,.filebox>.fpart';
+const PART_SEL = '.tile>.ti,.tile>.tt,.tile>.tv,.tile>.tn,.tile>.fpart,.k-level>.lt,.k-level>.xp,.k-level>.ln,.filebox>.fpart';
 const partKey = el => el.dataset.part || ['ti','tt','tv','tn','lt','xp','ln','thumb','fbody','ffoot'].find(c=>el.classList.contains(c));
 const prz = document.createElement('div'); prz.id = 'partRz'; prz.title = 'Drag to make this bit wider or narrower (every card in the block)'; prz.hidden = true; document.body.appendChild(prz);
 let przFor = null, przDrag = null;
@@ -5264,7 +5438,7 @@ document.addEventListener('pointermove',e=>{
   if(przDrag || bitRz || rz || hold) return;
   if(e.target===prz) return;
   const el = e.target.closest?.('.w.sel '+PART_SEL.split(',').join(',.w.sel '));
-  if(el && !$('app').classList.contains('preview')) placePrz(el); else if(!prz.hidden){ prz.hidden = true; przFor = null; }
+  if(el && !$('app').classList.contains('preview')) placePrz(el); else { const se = pselEl(); if(se) placePrz(se); else if(!prz.hidden){ prz.hidden = true; przFor = null; } }
 });
 addEventListener('scroll',()=>{ if(!przDrag){ prz.hidden = true; przFor = null; } }, true);
 prz.addEventListener('pointerdown',e=>{
@@ -5290,6 +5464,73 @@ function endPrz(){
   suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render();
 }
 prz.addEventListener('pointerup', endPrz); prz.addEventListener('lostpointercapture', endPrz);
+/* Pick a bit inside a card (Sylvia, 2026-12-11): click it once its block is selected. Every card in the block shows it
+   outlined, the Bit menu opens on it, ⠿ drags it to a new spot among the bits, the right edge sets its width and the
+   bottom edge its height (for an icon, the icon's size). Heights are b.ph = {part: px}. */
+let partSel = null;   // {uid, bi, k, ci}
+const pselEl = () => { if(!partSel) return null; const bl = document.querySelector(`#canvas>.w.sel .blk.bsel[data-b="${partSel.bi}"]`); if(!bl) return null;
+  const all = [...bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k); return all.find(x=>[...x.parentElement.parentElement.children].indexOf(x.parentElement)===partSel.ci) || all[0] || null; };
+const pGrip = document.createElement('div'); pGrip.id = 'pselGrip'; pGrip.textContent = '⠿'; pGrip.title = 'Drag to move this bit (every card in the block)'; pGrip.hidden = true; document.body.appendChild(pGrip);
+const pBot = document.createElement('div'); pBot.id = 'pselBot'; pBot.title = 'Drag to make this bit taller or shorter (every card in the block)'; pBot.hidden = true; document.body.appendChild(pBot);
+const pDrop = document.createElement('div'); pDrop.id = 'pselDrop'; pDrop.hidden = true; document.body.appendChild(pDrop);
+function paintPartSel(){
+  document.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));
+  const el = pselEl(); if(!el){ pGrip.hidden = pBot.hidden = true; return; }
+  const bl = el.closest('.blk'); [...bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k).forEach(x=>x.classList.add('psel'));
+  const r = el.getBoundingClientRect();
+  Object.assign(pGrip.style, {left:(r.left-14)+'px', top:(r.top-2)+'px'}); pGrip.hidden = false;
+  Object.assign(pBot.style, {left:(r.left+r.width/2-14)+'px', top:(r.bottom-4)+'px'}); pBot.hidden = false;
+  placePrz(el);
+}
+addEventListener('scroll',()=>{ if(partSel && !pDrag && !pHt) paintPartSel(); }, true);
+function paintPartHeights(c){
+  c.querySelectorAll(':scope>.w').forEach(wEl=>{ const w = widgets[+wEl.dataset.i]; if(!w) return;
+    wEl.querySelectorAll('.blk[data-b]').forEach(bl=>{ const b = w.blocks[+bl.dataset.b];
+      if(b?.pa) bl.querySelectorAll(PART_SEL).forEach(el=>{ const a = b.pa[partKey(el)]; if(!a) return; el.style.marginLeft = 'auto'; el.style.marginRight = a==='center' ? 'auto' : '0'; el.style.textAlign = a; if(el.classList.contains('ti')||el.classList.contains('ficon')) el.style.justifyContent = a==='center' ? 'center' : 'flex-end'; });
+      if(!b?.ph) return;
+      bl.querySelectorAll(PART_SEL).forEach(el=>{ const h = b.ph[partKey(el)]; if(!h) return;
+        el.style.height = h+'px'; el.style.overflow = 'hidden'; el.style.flexShrink = '0';
+        if(el.classList.contains('ti') || el.classList.contains('ficon')){ el.style.display = 'flex'; el.style.alignItems = 'center'; const sv = el.querySelector('svg'); if(sv){ sv.style.width = sv.style.height = Math.max(8, h-4)+'px'; } } }); }); });
+}
+document.addEventListener('pointerdown',e=>{
+  if($('app').classList.contains('preview') || e.button!==0 || e.shiftKey || e.target.closest('#partRz,#pselGrip,#pselBot')) return;
+  const el = e.target.closest?.('.w.sel .blk.bsel '+PART_SEL.split(',').join(',.w.sel .blk.bsel '));
+  const inBlock = e.target.closest?.('.w.sel .blk.bsel');
+  if(el){ const bl = el.closest('.blk'), k = partKey(el); const ci = [...el.parentElement.parentElement.children].indexOf(el.parentElement);
+    if(partSel && partSel.k===k && partSel.bi===+bl.dataset.b){ partSel.ci = ci; paintPartSel(); return; }
+    partSel = {uid:selUid, bi:+bl.dataset.b, k, ci}; renderPanel(); paintPartSel();
+    const nm = Object.fromEntries(partList(selW()?.blocks[partSel.bi]))[k] || 'bit';
+    status(`Picked the ${nm.toLowerCase()} bit in every card. Drag ⠿ to move it, the right edge for width, the bottom edge for height.`); return; }
+  if(partSel && inBlock){ partSel = null; renderPanel(); paintPartSel(); }
+}, true);
+// move: drag ⠿ onto another bit of the same card
+let pDrag = null;
+pGrip.addEventListener('pointerdown',e=>{ const el = pselEl(); if(!el || e.button!==0) return; e.preventDefault(); e.stopPropagation();
+  pDrag = {el, card:el.parentElement, target:null, after:false}; pGrip.classList.add('on'); try{ pGrip.setPointerCapture(e.pointerId); }catch(_){} });
+pGrip.addEventListener('pointermove',e=>{ const d = pDrag; if(!d) return;
+  Object.assign(pGrip.style, {left:(e.clientX-8)+'px', top:(e.clientY-8)+'px'});
+  let best = null, bd = 1e9; [...d.card.children].filter(x=>x!==d.el && partKey(x) && x.offsetParent).forEach(x=>{
+    const r = x.getBoundingClientRect(), dx = Math.max(r.left-e.clientX, 0, e.clientX-r.right), dy = Math.max(r.top-e.clientY, 0, e.clientY-r.bottom), dd = dx*dx+dy*dy*4; if(dd<bd){ bd = dd; best = x; } });
+  if(!best){ pDrop.hidden = true; d.target = null; return; }
+  const r = best.getBoundingClientRect(); d.target = best; d.after = e.clientX > r.left + r.width/2;
+  Object.assign(pDrop.style, {left:((d.after ? r.right : r.left)-1)+'px', top:r.top+'px', height:Math.max(12, r.height)+'px'}); pDrop.hidden = false; });
+function endPDrag(){ const d = pDrag; if(!d) return; pDrag = null; pGrip.classList.remove('on'); pDrop.hidden = true;
+  const b = selW()?.blocks[partSel?.bi]; if(b && d.target){ const k = partSel.k, tk = partKey(d.target); const o = partOrder(b).filter(x=>x!==k); const at = o.indexOf(tk);
+    if(at>=0){ o.splice(at + (d.after?1:0), 0, k); b.parts = o; const nm = Object.fromEntries(partList(b)); status(`Moved ${nm[k]||'the bit'} ${d.after?'after':'before'} ${nm[tk]||'the other bit'} in every card.`); } }
+  suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render(); }
+pGrip.addEventListener('pointerup', endPDrag); pGrip.addEventListener('lostpointercapture', endPDrag);
+// height: drag the bottom edge, 4px steps
+let pHt = null;
+pBot.addEventListener('pointerdown',e=>{ const el = pselEl(); if(!el || e.button!==0) return; e.preventDefault(); e.stopPropagation();
+  pHt = {el, bl:el.closest('.blk'), top:el.getBoundingClientRect().top, val:null}; pBot.classList.add('on'); try{ pBot.setPointerCapture(e.pointerId); }catch(_){} });
+pBot.addEventListener('pointermove',e=>{ const d = pHt; if(!d) return;
+  const h = Math.max(12, Math.round((e.clientY - d.top)/canvasZoom/4)*4); d.val = h;
+  [...d.bl.querySelectorAll(PART_SEL)].filter(x=>partKey(x)===partSel.k).forEach(x=>{ x.style.height = h+'px'; x.style.overflow = 'hidden'; const sv = (x.classList.contains('ti')||x.classList.contains('ficon')) && x.querySelector('svg'); if(sv) sv.style.width = sv.style.height = Math.max(8,h-4)+'px'; });
+  const r = d.el.getBoundingClientRect(); Object.assign(pBot.style, {top:(r.bottom-4)+'px'}); status(`Height ${h}px in every card. Let go to keep it.`); });
+function endPHt(){ const d = pHt; if(!d) return; pHt = null; pBot.classList.remove('on');
+  const b = selW()?.blocks[partSel?.bi]; if(b && d.val){ b.ph = {...(b.ph||{}), [partSel.k]:d.val}; }
+  suppressClick = true; setTimeout(()=>{suppressClick=false;},0); render(); }
+pBot.addEventListener('pointerup', endPHt); pBot.addEventListener('lostpointercapture', endPHt);
 let bitRz = null;
 document.addEventListener('pointerdown',e=>{
   const h = e.target.closest('.w.sel .bitrz'); if(!h || e.button!==0) return;
@@ -5384,7 +5625,7 @@ document.addEventListener('click',e=>{
   const from = dblFrom; dblFrom = null;
   if(!from || $('app').classList.contains('preview')) return;
   const t = e.target;
-  if(t.closest('#side,#fly,dialog,.top,.sizebar,input,select,textarea')) return;
+  if(t.closest('#side,#fly,dialog,.top,.sizebar,input,select,textarea,#pselGrip,#pselBot,#partRz')) return;
   const wEl = t.closest('#canvas>.w');
   if(wEl) return;   // double-clicking a section picks a block in it, it doesn't finish editing
   selUid=null; selBlock=null; swapping=false;
@@ -5446,7 +5687,7 @@ async function connect(){
   const timer = setTimeout(()=>status("Saved layouts can't be reached yet. You can keep building."),10000);
   col.onSnapshot(snap=>{
     const next={}; snap.docs.forEach(d=>{ const v=d.data(); if(v&&v.name&&Array.isArray(v.widgets)) next[v.name]=v; });
-    saved=next; renderPicker(); followOpen();
+    saved=next; try{ if(projFill()) renderTabs(); }catch(_){} renderPicker(); followOpen();
     if(snap.size || !snap.metadata.fromCache) autoOpen();
     if(!snap.metadata.fromCache){ clearTimeout(timer); const s=$('status').textContent; if(s.startsWith('Loading')||s.startsWith("Saved layouts can't")) status(snap.size?`${snap.size} saved layout${snap.size>1?'s':''} available.`:'No saved layouts yet. Build one and save it.'); }
   }, err=>{ clearTimeout(timer); autoOpened=true; status(`Couldn't load saved layouts (${err?.code||'error'}).`); });
@@ -5459,7 +5700,12 @@ const SKILL_SAMPLE_MD = "# Atelier skill tree: practice notes\n\nMock skill and 
    doc "_all" (browser storage when there's no db). Until something is saved, the practice notes below are used. */
 const SK_STATES = [['dormant','Dormant'],['active','Active'],['strengthened','Strengthened'],['resting','Resting (needs a refresh)']];
 const SK_LEVELS = [['','—'],['I','I · Understanding'],['II','II · Integrative Practice'],['III','III · Capability Building']];
-const SK_KNOWN = ['type','name','parent','domain','level','state','xp','projects','prerequisites','planet'];
+/* Coursework links skills through its tags property only (Sylvia, 2026-12-11): every sk- tag there is a skill it works on.
+   The older uses / upgrades / amalgamates / integrates lists are folded into tags when read. Upgrading runs on plain XP later. */
+const CW_KINDS = [['tags','Skills']], CW_OLD = ['uses','upgrades','amalgamates','integrates'];
+const cwFold = c => { if(!c || c.type!=='coursework' || !CW_OLD.some(k=>k in c)) return c; const t = [...(c.tags||[])];
+  CW_OLD.forEach(k=>(c[k]||[]).forEach(x=>{ if(!t.some(y=>lc(y)===lc(x))) t.push(x); })); const o = {...c, tags:t}; CW_OLD.forEach(k=>delete o[k]); return o; };
+const SK_KNOWN = ['type','name','idTag','parent','domain','level','state','xp','projects','prerequisites','planet','uses','upgrades','amalgamates','integrates','tags'];
 let SKILLS = null, skillsCol = null, skSaveT = null;
 const lc = s => String(s||'').trim().toLowerCase();
 const linkName = v => { let s = String(v??'').trim().replace(/^"(.*)"$/,'$1').replace(/^'(.*)'$/,'$1').trim();
@@ -5490,7 +5736,7 @@ function parseFrontmatter(txt){
 function noteToItem(fileName, txt){
   const {fm, body} = parseFrontmatter(txt);
   const type = lc(asArr(fm.type)[0]);
-  if(type!=='skill' && type!=='project') return null;
+  if(type!=='skill' && type!=='project' && type!=='coursework') return null;
   const h = /^\s*#\s+(.+?)\s*$/m.exec(body);
   const name = String(fm.name || (h && h[1]) || fileName || '').replace(/\.md$/i,'').trim(); if(!name) return null;
   const note = (h ? body.replace(h[0], '') : body).trim();
@@ -5498,6 +5744,9 @@ function noteToItem(fileName, txt){
   const it = {name, type, note};
   if(type==='skill') Object.assign(it, {parent: linkName(asArr(fm.parent)[0]||''), domain: String(asArr(fm.domain)[0]||'').trim(), level: String(asArr(fm.level)[0]||'').trim().toUpperCase(),
     state: lc(asArr(fm.state)[0]) || 'dormant', xp: Math.max(0, +asArr(fm.xp)[0] || 0), projects: asArr(fm.projects).map(linkName).filter(Boolean), prerequisites: asArr(fm.prerequisites).map(linkName).filter(Boolean), planet: String(asArr(fm.planet)[0]||'').trim()});
+  if(type==='skill' && String(asArr(fm.idTag)[0]||'').trim()) it.idTag = String(asArr(fm.idTag)[0]).trim();
+  if(type==='coursework'){ const t = []; ['tags', ...CW_OLD].forEach(k=>asArr(fm[k]).map(x=>String(x).trim().replace(/^#/,'')).filter(Boolean).forEach(x=>{ if(!t.some(y=>lc(y)===lc(x))) t.push(x); })); it.tags = t; }
+  else if(fm.tags!==undefined) extra.tags = fm.tags;
   if(Object.keys(extra).length) it.extra = extra;
   return it;
 }
@@ -5513,6 +5762,8 @@ const yamlVal = v => { const s = String(v??''); return /^[\[\]{}&*!|>'"%@`#,]|: 
 function itemToMd(s){
   const L = ['---', `type: ${s.type}`];
   const links = (k, xs) => xs && xs.length ? [`${k}:`, ...xs.map(x=>`  - "[[${x}]]"`)] : [`${k}: []`];
+  if(s.type==='skill' && s.idTag) L.push(`idTag: ${yamlVal(s.idTag)}`);
+  if(s.type==='coursework') CW_KINDS.forEach(([k])=>L.push(...((s[k]||[]).length ? [`${k}:`, ...s[k].map(x=>`  - ${yamlVal(x)}`)] : [`${k}: []`])));
   if(s.type==='skill') L.push(s.parent ? `parent: "[[${s.parent}]]"` : 'parent:', `domain: ${yamlVal(s.domain||'')}`, `level: ${s.level||''}`, `state: ${s.state||''}`, `xp: ${s.xp||0}`, ...links('projects', s.projects), ...links('prerequisites', s.prerequisites), `planet: ${yamlVal(s.planet||'')}`);
   Object.entries(s.extra||{}).forEach(([k,v])=>{ if(Array.isArray(v)) L.push(...(v.length ? [`${k}:`, ...v.map(x=>`  - ${yamlVal(x)}`)] : [`${k}: []`])); else L.push(`${k}: ${yamlVal(v)}`); });
   L.push('---', `# ${s.name}`, '');
@@ -5521,14 +5772,88 @@ function itemToMd(s){
 }
 const skillsToMd = list => ['# Atelier skill tree', '', 'Exported from the Dashboard Creator. Each note starts at its own "file" line.', '', ...list.map(s=>`<!-- file: ${s.name}.md -->\n${itemToMd(s)}`)].join('\n');
 const SKILL_SAMPLE = parseMdBundle(SKILL_SAMPLE_MD).items;
-const skillsAll = () => SKILLS || SKILL_SAMPLE;
-const skillsOnly = () => skillsAll().filter(s=>s.type!=='project');
+/* Skills live in Files (Sylvia, 2026-12-11): every row of a Files note whose type is skill (or whose idTag starts
+   with sk-) is a skill, e.g. the Skill file. The Skills tab reads and edits those rows. Its own store keeps only what
+   isn't a skill note: coursework, and where nodes sit in Free layout. With no skill rows in Files, it falls back
+   to its own list as before. */
+const isSkillRow = c => lc(c?.vals?.type)==='skill' || /^sk-/i.test(String(c?.vals?.idTag||''));
+const skillFiles = () => { try{ return (MDS||[]).filter(m=>m && m.key!=='_folders' && (m.inst||[]).some(isSkillRow)); }catch(_){ return []; } };
+const listIn = v => (Array.isArray(v) ? v : String(v??'').split(/,\s*|\n/)).map(x=>linkName(String(x).trim())).filter(Boolean);
+function fileSkills(){ const out = [];
+  skillFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(!isSkillRow(c)) return; const v = c.vals||{};
+    out.push({name:c.name, type:'skill', ...(String(v.idTag||'').trim() ? {idTag:String(v.idTag).trim()} : {}), domain:String(v.domain||''), level:String(v.level||'').trim().toUpperCase(),
+      state:lc(v.state)||'dormant', xp:Math.max(0, +v.xp||0), parent:linkName(String(v.parent||'')), prerequisites:listIn(v.prerequisites), planet:String(v.planet||''), note:String(v.note||''), _src:{file:m.key, id:c.id}}); }));
+  return out; }
+const skillsInFiles = () => fileSkills().length>0;
+/* Coursework lives in Files too (2026-12-11): rows whose type is coursework (or whose idTag starts with crs-), e.g. the
+   Coursework file. The sk- tags in their tags property are the skills they work on. */
+const isCourseRow = c => lc(c?.vals?.type)==='coursework' || /^crs-/i.test(String(c?.vals?.idTag||''));
+const courseFiles = () => { try{ return (MDS||[]).filter(m=>m && m.key!=='_folders' && (m.inst||[]).some(isCourseRow)); }catch(_){ return []; } };
+function fileCourses(){ const out = [];
+  courseFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(!isCourseRow(c)) return; const v = c.vals||{}, it = {name:c.name, type:'coursework', note:String(v.note||''), _src:{file:m.key, id:c.id}};
+    if(String(v.idTag||'').trim()) it.idTag = String(v.idTag).trim();
+    { const t = []; ['tags', ...CW_OLD].forEach(k=>tagsIn(v[k]).filter(x=>/^sk-/i.test(x)).forEach(x=>{ if(!t.some(y=>lc(y)===lc(x))) t.push(x); })); it.tags = t; }
+    ['course','pmLink','status','progress','xp'].forEach(k=>{ if(String(v[k]??'').trim()) (it.info ||= {})[k] = String(v[k]).trim(); });
+    out.push(it); }));
+  return out; }
+const coursesInFiles = () => fileCourses().length>0;
+const skillsAll = () => { const fs = fileSkills(), fc = fileCourses(); if(!fs.length && !fc.length) return (SKILLS || SKILL_SAMPLE).map(cwFold);
+  const st = SKILLS || (fs.length ? [] : SKILL_SAMPLE), posBy = new Map(st.filter(x=>x.pos).map(x=>[x.type+'|'+lc(x.name), x.pos]));
+  const withPos = x => posBy.has(x.type+'|'+lc(x.name)) ? {...x, pos:posBy.get(x.type+'|'+lc(x.name))} : x;
+  return [...(fs.length ? fs.map(withPos) : st.filter(x=>x.type==='skill')), ...(fc.length ? fc.map(withPos) : st.filter(x=>x.type==='coursework').map(cwFold)), ...st.filter(x=>x.type==='project')]; };
+// write coursework back to its Files rows; new coursework becomes a new row of the first coursework file
+function saveCourseRows(list){
+  const files = courseFiles(); if(!files.length) return;
+  const cw = list.filter(x=>x.type==='coursework'), byId = new Map(cw.filter(x=>x._src).map(x=>[x._src.id, x]));
+  const put = (vals, x) => { const v = {...vals, type:vals.type||'coursework'}; CW_OLD.forEach(k=>delete v[k]); if(x.idTag || 'idTag' in vals) v.idTag = x.idTag || vals.idTag || '';
+    { const keep = tagsIn(vals.tags).filter(t=>!/^sk-/i.test(t)); if((x.tags||[]).length || keep.length || 'tags' in vals) v.tags = [...keep, ...(x.tags||[])].join(', '); } if(x.note || 'note' in vals) v.note = x.note||''; return v; };
+  files.forEach((m, fi)=>{
+    const inst = (m.inst||[]).flatMap(c=>{ if(!isCourseRow(c)) return [c]; const x = byId.get(c.id); return x ? [{...c, name:x.name, vals:put(c.vals||{}, x)}] : []; });
+    if(fi===0) cw.filter(x=>!x._src).forEach(x=>inst.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:x.name, vals:put({idTag:'crs-'+camelTag(x.name)}, x)}));
+    if(JSON.stringify(inst)!==JSON.stringify(m.inst||[])) saveMd({...m, inst}); });
+}
+// write skills back to their Files rows; a new skill becomes a new row of the first skill file
+function saveSkillRows(list){
+  const files = skillFiles(); if(!files.length) return;
+  const sk = list.filter(x=>x.type==='skill'), byId = new Map(sk.filter(x=>x._src).map(x=>[x._src.id, x]));
+  const put = (vals, x) => { const v = {...vals, type:vals.type||'skill', idTag:skTag(x), domain:x.domain||'', level:x.level||'', state:x.state||'dormant', xp:String(+x.xp||0)};
+    if(x.parent || 'parent' in vals) v.parent = x.parent||''; if((x.prerequisites||[]).length || 'prerequisites' in vals) v.prerequisites = (x.prerequisites||[]).join(', ');
+    if(x.planet || 'planet' in vals) v.planet = x.planet||''; if(x.note || 'note' in vals) v.note = x.note||'';
+    Object.keys(v).forEach(k=>{ if(v[k]==='' && !(k in vals)) delete v[k]; }); return v; };
+  files.forEach((m, fi)=>{
+    let inst = (m.inst||[]).flatMap(c=>{ if(!isSkillRow(c)) return [c]; const x = byId.get(c.id); return x ? [{...c, name:x.name, vals:put(c.vals||{}, x)}] : []; });
+    if(fi===0) sk.filter(x=>!x._src).forEach(x=>inst.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:x.name, vals:put({}, x)}));
+    let text = m.text||''; const need = ['parent','prerequisites'].filter(k=>inst.some(c=>isSkillRow(c) && c.vals?.[k]) && !new RegExp('^'+k+':', 'm').test(text));
+    if(need.length) text = text.replace(/^(---[\s\S]*?\n)(---)/, (all, a, b)=>a + need.map(k=>k+':\n').join('') + b);
+    if(JSON.stringify(inst)!==JSON.stringify(m.inst||[]) || text!==(m.text||'')) saveMd({...m, inst, text}); });
+}
+const skillsOnly = () => skillsAll().filter(s=>s.type!=='project' && s.type!=='coursework');
+/* Skills are read by tags (Sylvia, 2026-12-11). Each skill has an idTag "sk-" + camelCase name (sk-projectManagement),
+   auto from the name until one is typed. A project uses a skill when its tags (any note in Files with a tags property,
+   e.g. TRC › tags) hold that sk- tag; the project shows by its idTag (prj-…). Coursework notes link skills four ways. */
+const camelTag = n => String(n||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').split(/[^A-Za-z0-9]+/).filter(Boolean).map((w,i)=>i ? w[0].toUpperCase()+w.slice(1).toLowerCase() : w.toLowerCase()).join('');
+const skTag = s => s?.idTag || ('sk-' + camelTag(s?.name));
+const skByTag = t => skillsOnly().find(s=>lc(skTag(s))===lc(t));
+const coursesAll = () => skillsAll().filter(s=>s.type==='coursework');
+const tagsIn = v => String(Array.isArray(v) ? v.join(',') : v ?? '').split(/[,\s]+/).map(t=>t.trim().replace(/^#/,'')).filter(Boolean);
+function tagProjects(){ const out = new Map();
+  try{ (MDS||[]).forEach(m=>{ if(!m || m.key==='_folders') return; lvRows(parseMd(m.text||''), m).forEach(r=>{
+    const sk = tagsIn(r.get('tags')).filter(t=>/^sk-/i.test(t)); if(!sk.length) return;
+    const id = String(r.get('idTag')||'').trim(), name = id || r.name; if(!name) return;
+    const p = out.get(lc(name)) || {name, file:m.name, row:r.name, tags:new Set()}; sk.forEach(t=>p.tags.add(lc(t))); out.set(lc(name), p); }); }); }catch(_){}
+  return [...out.values()]; }
+const courseRel = (c, s) => { const t = lc(skTag(s)); const k = CW_KINDS.find(([k])=>(c[k]||[]).some(x=>lc(x)===t)); return k ? k[0] : null; };
 const skillByName = n => skillsAll().find(s=>lc(s.name)===lc(n));
 const skillDomains = () => [...new Set(skillsOnly().map(s=>s.domain).filter(Boolean))].sort();
-const projectNames = () => { const out = []; const add = n => { if(n && !out.some(x=>lc(x)===lc(n))) out.push(n); };
-  skillsAll().filter(s=>s.type==='project').forEach(s=>add(s.name)); skillsOnly().forEach(s=>(s.projects||[]).forEach(add)); return out; };
-const skillsForProject = p => skillsOnly().filter(s=>(s.projects||[]).some(x=>lc(x)===lc(p)));
+const projectNames = () => tagProjects().map(p=>p.name);
+const skillsForProject = p => { const tp = tagProjects().find(x=>lc(x.name)===lc(p)); return tp ? skillsOnly().filter(s=>tp.tags.has(lc(skTag(s)))) : []; };
+const projectsForSkill = s => tagProjects().filter(p=>p.tags.has(lc(skTag(s))));
 function saveSkills(list, quiet){
+  const inF = skillsInFiles(), cF = coursesInFiles();
+  if(inF) saveSkillRows(list);
+  if(cF) saveCourseRows(list);
+  if(inF || cF) list = list.flatMap(x=>{ const filed = (x.type==='skill' && inF) || (x.type==='coursework' && cF);
+    return !filed ? [x] : x.pos ? [{name:x.name, type:x.type, pos:x.pos}] : []; });
   SKILLS = list;
   clearTimeout(skSaveT);
   skSaveT = setTimeout(async()=>{ try{ if(skillsCol) await skillsCol.doc('_all').set({items:SKILLS, at:Date.now()}); else localStorage.setItem('atelier-skills', JSON.stringify(SKILLS)); }catch(_){ status("Couldn't save the skills."); } }, 350);
@@ -5592,9 +5917,11 @@ function skillSVG(forest, shape, opt={}){
   // projects: beside (Branches) or on an outer ring (Constellation), near the skills that use them
   if(opt.projects){
     const maxD = Math.max(0, ...lay.nodes.map(n=>n.d));
-    projectNames().forEach(p=>{
-      const users = lay.nodes.filter(n=>(n.s.projects||[]).some(x=>lc(x)===lc(p))); if(!users.length && !opt.allProjects) return;
-      const it = skillsAll().find(s=>s.type==='project' && lc(s.name)===lc(p)) || {name:p, type:'project'};
+    const links = [...tagProjects().map(p=>({s: skillsAll().find(x=>x.type==='project' && lc(x.name)===lc(p.name)) || {name:p.name, type:'project'}, rel: n=>p.tags.has(lc(skTag(n.s))) ? 'prj' : null})),
+      ...coursesAll().map(c=>({s:c, rel: n=>{ const k = courseRel(c, n.s); return k ? 'cw-'+k : null; }}))];
+    links.forEach(L=>{
+      const users = lay.nodes.filter(n=>L.rel(n)); if(!users.length && !opt.allProjects) return;
+      const it = L.s; users.rels = users.map(u=>L.rel(u));
       if(shape==='stars'){
         const sx = users.reduce((a,n)=>a+Math.cos(n.ang||0),0), sy = users.reduce((a,n)=>a+Math.sin(n.ang||0),0);
         P.push({s:it, users, ang: users.length ? Math.atan2(sy, sx) : P.length });
@@ -5623,14 +5950,15 @@ function skillSVG(forest, shape, opt={}){
   const lit = (a, b) => game && (a.s.state||'dormant')!=='dormant' && (b.s.state||'dormant')!=='dormant';
   lay.edges.forEach(([a,b])=>{ h += `<path class="ske${lit(a,b)?' lit':''}" d="${curve(a,b)}"/>`; });
   if(opt.prereqs!==false) lay.nodes.forEach(n=>(n.s.prerequisites||[]).forEach(q=>{ const m = byName.get(lc(q)); if(m && m!==n) h += `<path class="ske pre" d="M${m.x},${m.y} Q${(m.x+n.x)/2+(n.y-m.y)*.15},${(m.y+n.y)/2-(n.x-m.x)*.15} ${n.x},${n.y}"/>`; }));
-  P.forEach(p=>p.users.forEach(u=>{ h += `<path class="ske prj" d="M${u.x},${u.y} L${p.x},${p.y}"/>`; }));
+  P.forEach(p=>p.users.forEach((u,i)=>{ h += `<path class="ske ${(p.users.rels||[])[i]||'prj'}" d="M${u.x},${u.y} L${p.x},${p.y}"/>`; }));
   const lab = n => { const r = skR(n.s), t = esc(trunc(n.s.name, maxLab));
     return shape==='stars' ? `<text class="lab" x="0" y="${r+13}" text-anchor="middle">${t}</text>` : `<text class="lab" x="${r+7}" y="4">${t}</text>`; };
   lay.nodes.forEach(n=>{ const r = skR(n.s), on = opt.sel && lc(opt.sel)===lc(n.s.name), lifted = opt.live && lc(opt.live.name)===lc(n.s.name);
     if(game){ h += gameNode(n.s, on, lifted, shape, maxLab).replace('<g class="skn gm', `<g transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})" class="skn gm`); return; }
     h += `<g class="skn sk-${esc(n.s.state||'dormant')}${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(n.s.name)}" transform="translate(${n.x.toFixed(1)},${n.y.toFixed(1)})">${on?`<circle class="halo" r="${r+6}"/>`:''}<circle r="${r}"/>${n.s.level?`<text class="lv">${esc(n.s.level)}</text>`:''}${lab(n)}<title>${esc(n.s.name)}${n.s.level?` · Level ${n.s.level}`:''} · ${esc(n.s.state||'dormant')}${n.s.xp?` · ${n.s.xp} XP`:''}</title></g>`; });
   P.forEach(p=>{ const on = opt.sel && lc(opt.sel)===lc(p.s.name), lifted = opt.live && lc(opt.live.name)===lc(p.s.name);
-    h += `<g class="skp${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(p.s.name)}" data-proj="1" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/>${shape==='stars'?`<text class="lab" x="0" y="22" text-anchor="middle">${esc(trunc(p.s.name, maxLab))}</text>`:`<text class="lab" x="15" y="4">${esc(trunc(p.s.name, maxLab))}</text>`}<title>Project: ${esc(p.s.name)}</title></g>`; });
+    const cw = p.s.type==='coursework';
+    h += `<g class="${cw?'skc':'skp'}${on?' on':''}${lifted?' lifted':''}" data-skname="${esc(p.s.name)}" ${cw?'data-course="1"':'data-proj="1"'} transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})">${cw?'<rect x="-8" y="-6" width="16" height="12" rx="3"/>':'<rect x="-7" y="-7" width="14" height="14" rx="2" transform="rotate(45)"/>'}${shape==='stars'?`<text class="lab" x="0" y="22" text-anchor="middle">${esc(trunc(p.s.name, maxLab))}</text>`:`<text class="lab" x="15" y="4">${esc(trunc(p.s.name, maxLab))}</text>`}<title>${cw?'Coursework':'Project'}: ${esc(p.s.name)}</title></g>`; });
   // a + beside the picked skill grows a new skill from it
   if(opt.addBtn && opt.sel && !opt.live){ const n = lay.nodes.find(m=>lc(m.s.name)===lc(opt.sel)); if(n){ const r = game ? gmR(n.s)+5 : skR(n.s);
     h += `<g class="skplus" data-skplus="${esc(n.s.name)}" transform="translate(${(n.x - r - 9).toFixed(1)},${(n.y - r - 7).toFixed(1)})" role="button" aria-label="New skill under ${esc(n.s.name)}"><circle r="8"/><path d="M-4 0h8M0-4v8"/><title>New skill under ${esc(n.s.name)}</title></g>`; } }
@@ -5673,8 +6001,8 @@ function renderSkillView(){
   $('skDomain').innerHTML = `<option value="">All domains</option>${doms.map(d=>`<option value="${esc(d)}" ${d===skDomain?'selected':''}>${esc(d)}</option>`).join('')}`;
   renderSkillMap();
   $('skTidy').hidden = !skFree;
-  const n = skillsOnly().length, p = projectNames().length;
-  $('skNote').textContent = `${n} skill${n===1?'':'s'} · ${p} project${p===1?'':'s'}${SKILLS?'':' · practice notes (nothing saved yet)'}`;
+  const n = skillsOnly().length, p = projectNames().length, c = coursesAll().length;
+  $('skNote').textContent = `${n} skill${n===1?'':'s'}${skillsInFiles() ? ` from Files (${skillFiles().map(m=>m.name).join(', ')})` : ''} · ${p} project${p===1?'':'s'} tagged · ${c} coursework${SKILLS||skillsInFiles()?'':' · practice notes (nothing saved yet)'}`;
   renderSkillEd();
 }
 function renderSkillMap(vb){
@@ -5698,29 +6026,42 @@ function descendants(name){ const out = new Set(); const walk = n => skillsOnly(
 function renderSkillEd(){
   const s = skSel && skillByName(skSel);
   const isProjName = !s && skSel && projectNames().some(p=>lc(p)===lc(skSel));
-  if(!s && !isProjName){ $('skEd').innerHTML = `<h4>Skill Tree View</h4><p class="hintx">Click a skill to see and change its properties.</p><p class="hintx">${skFree?'Free layout: drag nodes anywhere and they stay there. Hold Shift as you drop a node on another to connect them.':'Drag a skill onto another skill to move it under that one. Drop it on empty space to make it a top-level branch. Drop it on a project (◆) to link the two.'}</p><p class="hintx">Click a picked skill again to rename it, use its + to grow a new skill, or right-click it for quick changes.</p><p class="hintx">Changes are saved for every layout, and the Skill tree blocks on the dashboard follow them.</p>`; return; }
+  if(!s && !isProjName){ $('skEd').innerHTML = `<h4>Skill Tree View</h4><p class="hintx">Click a skill to see and change its properties.</p><p class="hintx">${skFree?'Free layout: drag nodes anywhere and they stay there. Hold Shift as you drop a node on another to connect them.':'Drag a skill onto another skill to move it under that one. Drop it on empty space to make it a top-level branch. Drop it on coursework (▭) to link them. Projects (◆) get their skills from the sk- tags in their tags property, in Files.'}</p><p class="hintx">Click a picked skill again to rename it, use its + to grow a new skill, or right-click it for quick changes.</p><p class="hintx">Changes are saved for every layout, and the Skill tree blocks on the dashboard follow them.</p>`; return; }
   if(isProjName || s.type==='project'){
-    const name = s ? s.name : skSel, users = skillsForProject(name);
+    const name = s ? s.name : skSel, users = skillsForProject(name), tp = tagProjects().find(x=>lc(x.name)===lc(name));
     $('skEd').innerHTML = `<h4>◆ Project</h4>
-      <label>Name<input class="input" data-ske="name" value="${esc(name)}" ${s?'':'disabled title="Only linked from skills. Use Make it a project note to give it its own note."'}></label>
-      <div><span class="hintx">Skills it uses (${users.length})</span><div class="tags">${users.map(u=>`<span class="tag link" data-skgo="${esc(u.name)}">${esc(u.name)}</span>`).join('') || '<span class="hintx">None yet. Drag a skill onto it.</span>'}</div></div>
-      ${s?`<label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>`:''}
-      <div class="btns">${s?'':`<button class="btn small" id="skMkProj" type="button">Make it a project note</button>`}${s?`<button class="btn small danger" id="skDel" type="button">Delete project</button>`:''}</div>`;
+      <p><b class="tagid">${esc(name)}</b></p>
+      ${tp ? `<p class="hintx">From Files: ${esc(tp.file)} › ${esc(tp.row)}. Its skills come from the sk- tags in its tags property. Change them there.</p>` : `<p class="hintx">No note in Files has this project with sk- tags any more.</p>`}
+      <div><span class="hintx">Skills it uses (${users.length})</span><div class="tags">${users.map(u=>`<span class="tag link" data-skgo="${esc(u.name)}">${esc(u.name)} <span class="tagid">${esc(skTag(u))}</span></span>`).join('') || '<span class="hintx">None.</span>'}</div></div>`;
+    return;
+  }
+  if(s.type==='coursework'){
+    const kindRow = ([k, label]) => `<div><span class="hintx">${label}</span><div class="tags">${(s[k]||[]).map((t,i)=>{ const sk = skByTag(t); return `<span class="tag ${sk?'link':''}" ${sk?`data-skgo="${esc(sk.name)}"`:''}>${esc(sk ? sk.name : t)} <span class="tagid">${esc(t)}</span><button type="button" data-skdel="${k}" data-ski="${i}" aria-label="Remove ${esc(t)}">✕</button></span>`; }).join('')}</div>
+      <select class="select" data-skadd="${k}" aria-label="${label}: add a skill"><option value="">+ Add a skill…</option>${skillsOnly().filter(x=>!(s[k]||[]).some(t=>lc(t)===lc(skTag(x)))).map(x=>`<option value="${esc(skTag(x))}">${esc(x.name)}</option>`).join('')}</select></div>`;
+    const inf = s.info||{}, infTxt = ['course','status','progress','xp'].filter(k=>inf[k]).map(k=>`${k}: ${inf[k]}${k==='progress'?'%':''}`).join(' · ');
+    $('skEd').innerHTML = `<h4>▭ Coursework</h4>${s._src ? `<p class="hintx">From Files: ${esc(MDS.find(m=>m.key===s._src.file)?.name||'')} › ${esc(s.name)}. Changes here save to that row.</p>` : ''}
+      <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
+      ${s._src ? `<label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="crs-${esc(camelTag(s.name))}"></label>` : ''}
+      ${infTxt || inf.pmLink ? `<p class="hintx">${esc(infTxt)}${inf.pmLink ? `${infTxt?' · ':''}PM: ${esc(String(inf.pmLink).replace(/^\[\[(?:[^|\]]*\|)?([^\]]*)\]\]$/,'$1'))}` : ''}</p>` : ''}
+      ${CW_KINDS.map(kindRow).join('')}
+      <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
+      <div class="btns"><button class="btn small" id="skOneMd" type="button">Show this note as .md</button><button class="btn small danger" id="skDel" type="button">Delete coursework</button></div>`;
     return;
   }
   const notMine = new Set([s.name, ...descendants(s.name)]);
   const parents = [['','— (top-level branch)'], ...skillsOnly().filter(x=>!notMine.has(x.name)).map(x=>[x.name, x.name])];
   const tagList = (k, cls) => (s[k]||[]).map((x,i)=>`<span class="tag ${cls}">${esc(x)}<button type="button" data-skdel="${k}" data-ski="${i}" aria-label="Remove ${esc(x)}">✕</button></span>`).join('');
-  $('skEd').innerHTML = `<h4><span class="sk-dot sk-${esc(s.state||'dormant')}"></span> Skill</h4>
+  $('skEd').innerHTML = `<h4><span class="sk-dot sk-${esc(s.state||'dormant')}"></span> Skill</h4>${s._src ? `<p class="hintx">From Files: ${esc(MDS.find(m=>m.key===s._src.file)?.name||'')} › ${esc(s.name)}. Changes here save to that row.</p>` : ''}
     <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
+    <label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="${esc(skTag({name:s.name}))} (from the name)"></label>
     <label>Grows from (parent)<select class="select" data-ske="parent">${skOpt(parents, s.parent)}</select></label>
     <label>Domain<input class="input" data-ske="domain" list="skDomList" value="${esc(s.domain||'')}" placeholder="e.g. B. Electronics"></label>
     <div class="two"><label>Level<select class="select" data-ske="level">${skOpt(SK_LEVELS, s.level)}</select></label>
       <label>State<select class="select" data-ske="state">${skOpt(SK_STATES, s.state||'dormant')}</select></label></div>
     <div class="two"><label>XP<input class="input" type="number" min="0" data-ske="xp" value="${+s.xp||0}"></label>
       <label>Planet<input class="input" data-ske="planet" value="${esc(s.planet||'')}" placeholder="e.g. Lensura"></label></div>
-    <div><span class="hintx">Projects it's used in</span><div class="tags">${tagList('projects','')}</div>
-      <select class="select" data-skadd="projects" aria-label="Add a project"><option value="">+ Add a project…</option>${projectNames().filter(p=>!(s.projects||[]).some(x=>lc(x)===lc(p))).map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('')}<option value="__new">New project…</option></select></div>
+    <div><span class="hintx">Projects tagged with ${esc(skTag(s))}</span><div class="tags">${projectsForSkill(s).map(p=>`<span class="tag link" data-skgo="${esc(p.name)}">${esc(p.name)}</span>`).join('') || '<span class="hintx">None yet. Add the tag to a project\'s tags in Files.</span>'}</div></div>
+    <div><span class="hintx">Coursework</span><div class="tags">${coursesAll().filter(c=>courseRel(c, s)).map(c=>`<span class="tag link" data-skgo="${esc(c.name)}">${esc(c.name)}</span>`).join('') || '<span class="hintx">None yet.</span>'}</div></div>
     <div><span class="hintx">Prerequisites (needs these first)</span><div class="tags">${tagList('prerequisites','pre')}</div>
       <select class="select" data-skadd="prerequisites" aria-label="Add a prerequisite"><option value="">+ Add a prerequisite…</option>${skillsOnly().filter(x=>x.name!==s.name && !(s.prerequisites||[]).some(q=>lc(q)===lc(x.name))).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></div>
     <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
@@ -5731,7 +6072,11 @@ function renderSkillEd(){
 // change the skills list: work on a copy, save it, redraw
 function skEdit(fn){ const list = clone(skillsAll()); const r = fn(list); saveSkills(list); renderSkillView(); return r; }
 const freeName = base => { let n = base, k = 2; while(skillByName(n)) n = `${base} ${k++}`; return n; };
+// coursework keeps skill tags: when a tag changes (a new idTag, or a rename that changes the auto tag), they follow
+function retagCourses(list, from, to){ if(!from || !to || lc(from)===lc(to)) return; list.forEach(c=>{ if(c.type!=='coursework') return; CW_KINDS.forEach(([k])=>{ if(c[k]) c[k] = c[k].map(t=>lc(t)===lc(from) ? to : t); }); }); }
 function renameSkill(list, from, to){
+  { const it = list.find(x=>lc(x.name)===lc(from)); if(it && it.type==='skill' && (!it.idTag || lc(it.idTag)===lc(skTag({name:from})))){ const nt = skTag({name:to}); retagCourses(list, skTag(it), nt); if(it.idTag) it.idTag = nt; } }  // a tag that came from the name follows the new name
+  { const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(from)); if(c && c.idTag && lc(c.idTag)===lc('crs-'+camelTag(from))) c.idTag = 'crs-'+camelTag(to); }
   list.forEach(x=>{ if(lc(x.name)===lc(from)) x.name = to; if(lc(x.parent)===lc(from)) x.parent = to;
     ['projects','prerequisites'].forEach(k=>{ if(x[k]) x[k] = x[k].map(y=>lc(y)===lc(from)?to:y); }); });
   widgets.forEach(w=>w.blocks.forEach(b=>{ if(lc(b.root)===lc(from)) b.root = to; if(lc(b.project)===lc(from)) b.project = to; }));
@@ -5743,22 +6088,27 @@ $('skEd').addEventListener('change', e=>{
     let v = e.target.value; if(k!=='note') v = v.trim();
     if(k==='name'){ if(!v || (lc(v)!==lc(cur.name) && skillByName(v))){ status(v?`There's already a note called “${v}”.`:'A skill needs a name.'); renderSkillEd(); return; }
       const from = cur.name; skEdit(list=>renameSkill(list, from, v)); skSel = v; renderSkillView(); status(`Renamed “${from}” to “${v}”. Links to it were updated.`); return; }
+    if(k==='idTag' && cur.type==='coursework'){ if(v && !/^crs-/i.test(v)) v = 'crs-' + v.replace(/^-+/,'');
+      skEdit(list=>{ const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(cur.name)); c.idTag = v || ('crs-' + camelTag(cur.name)); }); status(`${cur.name}'s idTag is now ${v || 'crs-' + camelTag(cur.name)}.`); return; }
+    if(k==='idTag'){ if(v && !/^sk-/i.test(v)) v = 'sk-' + v.replace(/^-+/,''); const old = skTag(cur), nw = v || skTag({name:cur.name});
+      if(v && skillsOnly().some(x=>x!==cur && lc(skTag(x))===lc(v))){ status(`Another skill already has the idTag ${v}.`); renderSkillEd(); return; }
+      skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); if(v) s.idTag = v; else delete s.idTag; retagCourses(list, old, nw); });
+      status(`${cur.name}'s idTag is now ${nw}. Coursework links follow it; update any project tags that still say ${old}.`); return; }
     skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); if(k==='xp') s.xp = Math.max(0, +v||0); else s[k] = v; });
     if(k==='parent') status(v ? `${cur.name} now grows from ${v}.` : `${cur.name} is now a top-level branch.`);
     return;
   }
   if(add){
     let v = e.target.value; if(!v) return;
-    if(v==='__new'){ v = (prompt('Name of the new project')||'').trim(); if(!v){ renderSkillEd(); return; } }
-    skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); s[add] = [...(s[add]||[]), v];
-      if(add==='projects' && !list.some(x=>lc(x.name)===lc(v))) list.push({name:v, type:'project', note:''}); });
-    status(add==='projects' ? `${cur.name} is now used in ${v}.` : `${cur.name} now needs ${v} first.`);
+    skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); s[add] = [...(s[add]||[]), v]; });
+    const kd = CW_KINDS.find(([k])=>k===add);
+    status(kd ? `${cur.name} is now tagged ${v} (${skByTag(v)?.name||v}).` : `${cur.name} now needs ${v} first.`);
   }
 });
 $('skEd').addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.matches('input')){ e.preventDefault(); e.target.blur(); } });
 $('skEd').addEventListener('click', e=>{
   const cur = skSel && skillByName(skSel);
-  const go = e.target.closest('[data-skgo]'); if(go){ skSel = go.dataset.skgo; renderSkillView(); return; }
+  const go = !e.target.closest('[data-skdel]') && e.target.closest('[data-skgo]'); if(go){ skSel = go.dataset.skgo; renderSkillView(); return; }
   const d = e.target.closest('[data-skdel]'); if(d && cur){ const k = d.dataset.skdel, i = +d.dataset.ski; skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); s[k] = s[k].filter((_,j)=>j!==i); }); return; }
   if(e.target.id==='skChild' && cur){ const nm = freeName('New skill'); skEdit(list=>list.push(newSkill(nm, {parent:cur.name, domain:cur.domain||''}))); skSel = nm; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status(`Added a skill under ${cur.name}. Type its name.`); return; }
   if(e.target.id==='skMkProj'){ const nm = skSel; skEdit(list=>list.push({name:nm, type:'project', note:''})); return; }
@@ -5807,14 +6157,16 @@ function skDrop(e){
       it.pos = {...(it.pos||{}), [skShape]:[Math.round(live.x), Math.round(live.y)]}; });
     status(`Moved ${live.name}. Hold Shift as you let go over another node to connect them.`); return; }
   skLive = null;
-  const to = d.over?.dataset.skname, toProj = !!d.over?.dataset.proj, me = skillByName(d.name);
-  if(d.proj){ // a project dropped on a skill links them
-    if(to && !toProj){ const s = skillByName(to); if(s && !(s.projects||[]).some(x=>lc(x)===lc(d.name))){ skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(to)); t.projects = [...(t.projects||[]), d.name]; }); status(`${to} is now used in ${d.name}.`); return; } }
-    status('Drop a project on a skill to link them.'); renderSkillView(); return;
-  }
+  const to = d.over?.dataset.skname, toProj = !!d.over?.dataset.proj, toCourse = !!d.over?.dataset.course, me = skillByName(d.name);
+  const toSkill = to && !toProj && !toCourse ? skillByName(to) : null;
+  const projMsg = (sk, pj) => status(`Projects pick up skills from their tags: add ${skTag(sk)} to ${pj}'s tags in Files.`);
+  const courseLink = (c, sk) => { if(courseRel(c, sk)){ status(`${c.name} already links ${sk.name}.`); renderSkillView(); return; }
+    skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(c.name)); t.tags = [...(t.tags||[]), skTag(sk)]; }); skSel = c.name; renderSkillView(); status(`${c.name} is now tagged ${skTag(sk)} (${sk.name}).`); };
+  if(d.proj){ if(toSkill) projMsg(toSkill, d.name); else status('Projects get their skills from their tags in Files.'); renderSkillView(); return; }
+  if(me && me.type==='coursework'){ if(toSkill) return courseLink(me, toSkill); status('Drop coursework on a skill to link them.'); renderSkillView(); return; }
   if(!me){ renderSkillView(); return; }
-  if(toProj){ if((me.projects||[]).some(x=>lc(x)===lc(to))){ status(`${me.name} is already used in ${to}.`); return; }
-    skEdit(list=>{ const t = list.find(x=>lc(x.name)===lc(me.name)); t.projects = [...(t.projects||[]), to]; if(!list.some(x=>lc(x.name)===lc(to))) list.push({name:to, type:'project', note:''}); }); status(`${me.name} is now used in ${to}.`); return; }
+  if(toProj){ projMsg(me, to); renderSkillView(); return; }
+  if(toCourse){ const c = skillByName(to); if(c) return courseLink(c, me); renderSkillView(); return; }
   if(to){ if(descendants(me.name).has(to)){ status(`${to} grows from ${me.name}, so it can't be its parent.`); renderSkillView(); return; }
     if(lc(me.parent)===lc(to)){ renderSkillView(); return; }
     skEdit(list=>{ list.find(x=>lc(x.name)===lc(me.name)).parent = to; }); skSel = me.name; renderSkillView(); status(`${me.name} now grows from ${to}.`); return; }
@@ -5898,7 +6250,7 @@ $('skDomain').addEventListener('change', e=>{ skDomain = e.target.value; renderS
 $('skProj').addEventListener('change', e=>{ skShowProj = e.target.checked; skPrefs(); renderSkillView(); });
 $('skZoom').addEventListener('change', e=>{ skZoom = e.target.value==='fit' ? 'fit' : (+e.target.value || 'fit'); skPrefs(); renderSkillView(); });
 $('skNew').addEventListener('click', ()=>{ const nm = freeName('New skill'); skEdit(list=>list.push(newSkill(nm, {domain:skDomain}))); skSel = nm; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added a top-level skill. Type its name.'); });
-$('skNewProj').addEventListener('click', ()=>{ const nm = freeName('New project'); skEdit(list=>list.push({name:nm, type:'project', note:''})); skSel = nm; skShowProj = true; $('skProj').checked = true; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added a project. Drag skills onto it to link them.'); });
+$('skNewProj').addEventListener('click', ()=>{ const nm = freeName('New coursework'); skEdit(list=>list.push({name:nm, type:'coursework', tags:[], note:''})); skSel = nm; skShowProj = true; $('skProj').checked = true; renderSkillView(); $('skEd').querySelector('[data-ske="name"]')?.select(); status('Added coursework. Name it, then add its skill tags (or drag it onto a skill).'); });
 // .md in and out
 function mergeSkills(items){
   const list = clone(skillsAll()); let added = 0, updated = 0;
@@ -5939,13 +6291,21 @@ function setProjects(list){
   // the remembered project may only arrive with the saved list: wait for it instead of falling back for good
   let want = null; try{ want = localStorage.getItem('atelier-project'); }catch(_){}
   if(want && want!==curProject && projOf(want)) curProject = want;
+  projFill();
   if(!projOf(curProject)) curProject = PROJECTS[0].key;
   const open = openName && saved[openName]; if(open && open.project && projOf(open.project) && open.project!==curProject) curProject = open.project;
   renderTabs(); renderPicker(); try{ pnPaint(); }catch(_){}
 }
+/* a project that dashboards use never disappears: if the saved list lacks it (e.g. the built-in Atelier Capture
+   project, which was only a default until a project was saved), it's put back, with its default name if it has one */
+function projFill(){ let added = false;
+  const keys = new Set([...PROJ_DEFAULT.filter(d=>Object.values(saved||{}).some(l=>layoutProject(l)===d.key)).map(d=>d.key), ...Object.values(saved||{}).map(layoutProject)]);
+  keys.forEach(k=>{ if(!k || projOf(k)) return; const d = PROJ_DEFAULT.find(x=>x.key===k);
+    PROJECTS.push(d ? {...d, order:Math.max(...PROJECTS.map(x=>x.order??0))+1} : {key:k, name:k, skills:false, order:Math.max(...PROJECTS.map(x=>x.order??0))+1}); added = true; });
+  return added; }
 async function saveProject(p){
   const i = PROJECTS.findIndex(x=>x.key===p.key); if(i>=0) PROJECTS[i] = p; else PROJECTS.push(p);
-  try{ if(projCol) await projCol.doc(p.key).set(p); else localStorage.setItem('atelier-projects', JSON.stringify(PROJECTS)); }catch(_){ status("Couldn't save the project."); }
+  try{ if(projCol) await Promise.all(PROJECTS.map(x=>projCol.doc(x.key).set(x))); else localStorage.setItem('atelier-projects', JSON.stringify(PROJECTS)); }catch(_){ status("Couldn't save the project."); }
   setProjects(PROJECTS.slice());
 }
 function switchProject(k){
@@ -5953,7 +6313,6 @@ function switchProject(k){
   curProject = k; try{ localStorage.setItem('atelier-project', k); }catch(_){}
   const L = savedList(), pick = L.find(d=>d.starred) || L[0];
   if(pick) load(pick); else { widgets = []; openName = null; layoutKind = 'dashboard'; selUid = null; selBlock = null; render(); resetHistory(); }
-  if(curTab==='skills' && !curProj().skills) setTab('creator');
   renderTabs(); renderPicker(); if(curTab==='files') renderFiles(); if(curTab==='conns'){ renderBay(); drawCables(); }
   status(`Project: ${curProj().name}.${pick?` Opened “${pick.name}”.`:' No dashboards yet. Use ＋ New dashboard.'}`);
 }
@@ -6055,15 +6414,15 @@ TABS.forEach(t=>{ if(t.dlg) $('panes').appendChild($(t.dlg)); });
 $('panes').appendChild($('filesPane'));
 function renderTabs(){
   const p = curProj();
-  $('tabs').innerHTML = TABS.map(t=>{ const off = t.id==='skills' && !p.skills;
+  $('tabs').innerHTML = TABS.map(t=>{ const off = false;
     return `<button class="tab" role="tab" type="button" data-tab="${t.id}" aria-selected="${t.id===curTab}" ${off?`disabled title="${esc(p.name)} has no skill tree. Turn it on in the project settings (pencil on the right)."`:''}>${ICON[t.icon]?ic(t.icon):''}${t.label}</button>`; }).join('') + (IN_BRIDGE ? `<button class="tab popout" type="button" id="popBtn" title="Open this tab in its own window" aria-label="Open this tab in its own window">⧉</button>` : '');
   renderProjMenu();
-  $('app').classList.toggle('t-creator', curTab==='creator');
+  $('app').classList.toggle('t-creator', curTab==='creator'); $('app').classList.toggle('t-skills', curTab==='skills');
+  $('layoutTitle').textContent = curTab==='skills' ? 'Skills' : openName || 'Untitled layout';
   if(POP_TAB){ const t = TABS.find(x=>x.id===curTab); document.title = `Atelier – ${t?.label||'Creator'}`; }
 }
 function setTab(id, arg){
   const t = TABS.find(x=>x.id===id); if(!t) return;
-  if(id==='skills' && !curProj().skills){ status(`${curProj().name} has no skill tree. Turn it on in the project settings.`); return; }
   tabSwitching = true;
   TABS.forEach(x=>{ if(x.dlg && x.id!==id && $(x.dlg).open) $(x.dlg).close(); if(x.pane) $(x.pane).hidden = x.id!==id; });
   tabSwitching = false;
@@ -6092,7 +6451,7 @@ function foldersHere(){ const list = []; Object.values(MDFOLD||{}).forEach(l=>(l
 let mdfSaving = 0;
 async function saveFolders(){ mdfSaving++; try{ if(mdCol) await mdCol.doc('_folders').set({key:'_folders', folders:MDFOLD}); else localStorage.setItem('atelier-mdfolders', JSON.stringify(MDFOLD)); }catch(_){ status("Couldn't save the folders."); }  finally{ mdfSaving--; } }
 const mdsHere = () => MDS;
-function setMds(list){ const fd = list.find(m=>m && m.key==='_folders'); if(fd && !mdfSaving) MDFOLD = fd.folders||{}; else if(!mdCol){ try{ MDFOLD = JSON.parse(localStorage.getItem('atelier-mdfolders')||'{}')||{}; }catch(_){} } MDS = list.filter(m=>m && m.key && m.name); noteSources(); if(curTab==='files') renderFiles(); if($('bayDlg').open && curTab==='conns'){ renderBay(); drawCables(); }  migrateTpl().then(seedPtrs); }
+function setMds(list){ const fd = list.find(m=>m && m.key==='_folders'); if(fd && !mdfSaving) MDFOLD = fd.folders||{}; else if(!mdCol){ try{ MDFOLD = JSON.parse(localStorage.getItem('atelier-mdfolders')||'{}')||{}; }catch(_){} } MDS = list.filter(m=>m && m.key && m.name); noteSources(); if(curTab==='files') renderFiles(); if($('bayDlg').open && curTab==='conns'){ renderBay(); drawCables(); } if(curTab==='skills' && !$('skEd')?.contains(document.activeElement) && !skDrag){ try{ renderSkillView(); }catch(_){} } migrateTpl().then(seedPtrs); }
 /* 2026-12-07: the links between Sylvia's files, set once as property pointers (she can change them in each property's ✎ window) */
 const PTR_SEED = {'pov-skill-ui-design':{projects:{type:'tags', to:{file:'md:pov-trc-obsidian', prop:'idTag'}}}, 'pov-trc-obsidian':{pmLink:{to:{file:'md:pm-projects', prop:'title'}}},
   'pm-tasks':{projectId:{to:{file:'md:pm-projects', prop:'title'}}}, 'pm-milestones':{projectId:{to:{file:'md:pm-projects', prop:'title'}}}, 'pm-subtasks':{projectId:{to:{file:'md:pm-projects', prop:'title'}}},
