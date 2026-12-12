@@ -9,6 +9,7 @@ import { readJson, writeJson } from "./store";
 import { writeEntry } from "./vault";
 import { createAppStore } from "./appStore";
 import { createFolders } from "./folders";
+import { createVaultIndex } from "./vaultIndex";
 import { createAssistant } from "./ai/assistant";
 import type { AckStatus, BridgeStatus, ClientMsg, Entry, LogLine, Project, Role, ServerMsg } from "./protocol";
 
@@ -213,6 +214,7 @@ const folders = createFolders({
   recentLog: () => recentLogs.map((l) => `${l.time} ${l.level} ${l.text}`),
 });
 const assistant = createAssistant({ configFile, store: appStore }); // all AI code is in src/ai/
+const vaultIndex = createVaultIndex({ vaultPath: () => cfg.vaultPath, log }); // Files tab: notes matching a file's defining properties (read only)
 
 // ---------------------------------------------------------------- http (UI) + websocket
 const server = http.createServer((req, res) => {
@@ -223,6 +225,7 @@ const server = http.createServer((req, res) => {
   if (appStore.handle(req, res)) return;
   if (folders.handle(req, res)) return;
   if (assistant.handle(req, res)) return;
+  if (vaultIndex.handle(req, res)) return;
   serveUi(req, res);
 });
 

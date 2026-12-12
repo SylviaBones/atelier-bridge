@@ -876,6 +876,11 @@ dialog.pnotes textarea{width:100%;min-height:320px;box-sizing:border-box;resize:
 .ptab.lv td.la{width:auto;text-align:right}.ptab.lv td.la .px{font-size:.74rem;white-space:nowrap}
 .ptab.lv td input::placeholder{color:var(--muted);opacity:.45;font-style:italic}
 .ptab th .ih{display:flex;align-items:center;gap:2px;min-width:0}.ptab th .ih .hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptab .vstar{color:var(--gold);font-size:.8em;margin-right:3px;flex:none}
+.ptab th.vh .hn{color:var(--violet)}.ptab td.vv{color:var(--muted);font-size:.85em;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;background:color-mix(in srgb,var(--violet) 5%,transparent)}
+.vaulthint{margin:8px 0 0}.vaultbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.vaultmore{margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:4px 10px}.vaultmore summary{cursor:pointer;color:var(--gold);font-size:.85rem;padding:3px 0}
+.vlist{display:flex;flex-direction:column;gap:2px;max-height:320px;overflow:auto;padding:4px 0}.vrow{display:flex;align-items:center;gap:10px;font-size:.85rem;padding:2px 0}.vrow .nm{min-width:160px}.vrow small{flex:1;color:var(--muted)}
 .ptab th .ih .lk{flex:none;font-size:.8em;margin-right:3px;filter:saturate(.6)}
 .ptab th .ih .pe{all:unset;cursor:pointer;color:var(--muted);font-size:.72rem;padding:0 3px;opacity:.7}.ptab th .ih .pe:hover{color:var(--gold);opacity:1}
 .gendlg{width:min(520px,92vw)}.ffdlg{width:min(620px,94vw)}
@@ -974,6 +979,22 @@ dialog.pnotes textarea{width:100%;min-height:320px;box-sizing:border-box;resize:
 .sk-row .sk-nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sk-lv{font-size:.68rem;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 6px;flex:none}
 .sk-empty{color:var(--muted);font-size:.85rem}
+.sksvg .skbr{cursor:pointer}.sksvg .skbr .hit{fill:none;stroke:transparent;stroke-width:12}.sksvg .skbr .br{fill:none;stroke:#7fd1c7;stroke-opacity:.5;stroke-width:1.6;stroke-dasharray:5 4}
+.sksvg .skbr:hover .br,.sksvg .skbr.on .br{stroke-opacity:.95;stroke-width:2.6}
+.cwbar{display:inline-block;width:64px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--line) 70%,transparent);overflow:hidden;vertical-align:middle;flex:none}.cwbar i{display:block;height:100%;background:var(--gold)}
+.cwtree{display:flex;flex-direction:column;gap:4px;margin-top:3px}.cwtree details{border:1px solid var(--line);border-radius:6px;padding:3px 7px}.cwtree summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem}.cwtree summary small,.cwm small{color:var(--muted)}
+.cwm{display:flex;align-items:center;gap:8px;font-size:.8rem;padding:2px 0 2px 10px}.cwm span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwtree .link{cursor:pointer;color:var(--gold)}
+.cwcourse{display:flex;flex-direction:column;gap:4px;width:100%;margin-bottom:10px}
+.cwhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.cwhead b{font-family:var(--display);color:var(--head);font-size:1.05em}.cwhead small,.cwmh small,.cwl small,.cwcard small{color:var(--muted);font-size:.78em}
+.cwtags{display:flex;gap:4px;flex-wrap:wrap}.cwtags .chip{font-size:.72em;padding:1px 7px}
+.cwst{font-size:.68em;letter-spacing:.04em;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}.cwst.cw-done{color:var(--green,#4fbf7f);border-color:currentColor}.cwst.cw-in-progress{color:var(--gold);border-color:currentColor}.cwst.cw-review{color:var(--violet);border-color:currentColor}
+.cwmod{display:flex;flex-direction:column}.cwmh,.cwl{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:5px}.cwmh .nm,.cwl .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cwmh .nm{font-weight:600}.cwl{padding-left:28px;font-size:.92em}
+.cwfold{background:none;border:0;color:var(--muted);cursor:pointer;padding:0 2px;font-size:.9em}
+.cwl .tick{width:14px;height:14px;border:1px solid var(--line);border-radius:4px;display:inline-grid;place-items:center;font-size:10px;color:var(--green,#4fbf7f);flex:none}
+#app.preview .cwmh,#app.preview .cwl,#app.preview .cwhead,#app.preview .cwcard{cursor:pointer}#app.preview .cwmh:hover,#app.preview .cwl:hover{background:color-mix(in srgb,var(--panel) 70%,transparent)}
+.cwboard{display:flex;gap:8px;align-items:flex-start;overflow-x:auto;padding:4px 0}.cwcol{flex:1 1 0;min-width:130px;background:color-mix(in srgb,var(--panel) 55%,transparent);border:1px solid var(--line);border-radius:8px;padding:6px;display:flex;flex-direction:column;gap:6px;min-height:60px}.cwcol.drop{outline:2px dashed var(--gold)}
+.cwcolh{font-size:.75em;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}.cwcard{background:var(--hull);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:flex;flex-direction:column;gap:3px;font-size:.85em}.cwcard .cwbar{width:100%}
+.rowfields{display:flex;flex-direction:column;gap:4px;margin:10px 0;max-height:55vh;overflow:auto}.rowfields .trow{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:8px}
 .skc{display:inline-flex;align-items:center;gap:6px}
 .sk-plist{display:flex;flex-direction:column;gap:4px}
 .sk-plist .sk-row small{color:var(--muted);margin-left:auto;flex:none}
@@ -1231,7 +1252,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
       <h3 id="skTitle">Skill Tree View</h3>
       <label class="hintx">Shape <select class="select" id="skShape"><option value="branches">Branches</option><option value="stars">Constellation</option></select></label>
       <label class="hintx">Show <select class="select" id="skDomain"></select></label>
-      <label class="hintx"><input type="checkbox" id="skProj"> Projects &amp; coursework</label>
+      <label class="hintx"><input type="checkbox" id="skProj"> Projects</label>
       <label class="hintx">Zoom <select class="select" id="skZoom"><option value="fit">Fit</option><option value="0.6">60%</option><option value="0.8">80%</option><option value="1">100%</option><option value="1.25">125%</option><option value="1.5">150%</option></select></label>
       <label class="hintx">Look <select class="select" id="skLook"><option value="game">Game</option><option value="plain">Plain</option></select></label>
       <label class="hintx" title="Drag nodes anywhere and they stay there"><input type="checkbox" id="skFree"> Free layout</label>
@@ -1239,7 +1260,7 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
       <button class="btn small" id="skNew" type="button">+ New skill</button>
       <button class="btn small" id="skNewProj" type="button">+ New coursework</button>
     </div>
-    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project (from its tags)</span><span><i class="lprj"></i>tagged</span><span><i class="lcw"></i>coursework</span><span><i class="lcu"></i>coursework skill (sk- tag)</span></div>
+    <div class="sklegend"><span><span class="sk-dot"></span>Dormant</span><span><span class="sk-dot sk-active"></span>Active</span><span><span class="sk-dot sk-strengthened"></span>Strengthened</span><span><span class="sk-dot sk-resting"></span>Resting</span><span>Bigger circle = higher level (I, II, III)</span><span><i class="lpre"></i>needs first</span><span><i class="lproj"></i>project (from its tags)</span><span><i class="lprj"></i>tagged</span><span><i class="lcu" style="border-top-style:dashed"></i>coursework pairing skills (click it)</span></div>
     <div class="skctx" id="skCtx" hidden role="menu"></div>
     <div class="skwrap"><div class="skmap" id="skMap"></div><div class="sked" id="skEd"></div></div>
     <div class="skmd" id="skMd" hidden>
@@ -1298,6 +1319,13 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
     <div class="row" style="margin:0 0 6px"><button class="btn small" id="ffAll" type="button">Tick all</button><button class="btn small" id="ffNone" type="button">Untick all</button></div>
     <div class="fflist" id="ffList"></div>
     <div class="row"><span class="end"><button class="btn small" id="ffCancel" type="button">Cancel</button><button class="btn small gold" id="ffGo" type="button">Add fonts</button></span></div>
+  </dialog>
+  <dialog class="note gendlg" id="rowDlg" aria-labelledby="rowH">
+    <h3 id="rowH">Row</h3>
+    <label class="hintx" for="rowName">Name</label>
+    <input class="input" id="rowName" style="width:100%" autocomplete="off">
+    <div id="rowFields" class="rowfields"></div>
+    <div class="row"><span class="end"><button class="btn small" id="rowCancel" type="button">Cancel</button><button class="btn small gold" id="rowOk" type="button">Save</button></span></div>
   </dialog>
   <dialog class="note gendlg" id="colDlg" aria-labelledby="colH">
     <h3 id="colH">Column</h3>
@@ -1459,6 +1487,7 @@ const BLOCKS = {
   dropdown:{label:'Dropdown', make:()=>({kind:'dropdown',icon:'folder',text:'Active Projects',items:['First item','Second item']}), items:true},
   names:{label:'File name cards', make:()=>({kind:'names',items:randomNames(4)}), items:true},
   files:{label:'File boxes', make:()=>({kind:'files',items:[{title:'New file',sub:'Folder',type:'md',date:'Nov 9, 2026'},{title:'Another file',sub:'Folder',type:'md',date:'Nov 9, 2026'}]}), items:true},
+  courseview:{label:'Course view', make:()=>({kind:'courseview',variant:'list'}), variants:[['list','List'],['board','Board']]},
   skilltree:{label:'Skill tree', make:()=>({kind:'skilltree',variant:'list',source:{on:true,what:'parent',type:'list'}}), variants:[['list','List'],['branches','Branches'],['stars','Constellation']]},
   projskills:{label:'Project skills', make:()=>({kind:'projskills',variant:'chips',source:{on:true,what:'projects',type:'list'}}), variants:[['chips','Chips'],['list','List']]}
 };
@@ -1591,7 +1620,8 @@ const unitOf = b => ['tiles','files','names'].includes(b?.kind) ? 'card' : 'bit'
 const BITS = '.tile,.filebox,.fname,.bitrow,.bitw';
 const CARD_MIN = {tiles:90, files:150, names:140}, CARD_GAP = {tiles:8, files:10, names:8};
 const perRowCols = (n, kind) => { const g = CARD_GAP[kind]||8; return `repeat(auto-fill,minmax(max(${CARD_MIN[kind]||90}px,calc((100% - ${(n-1)*g}px)/${n} - 0.5px)),1fr))`; };
-const perRow = b => b.perRow ? ` style="grid-template-columns:${perRowCols(b.perRow, b.kind)}"` : '';
+const cwCols = w => `repeat(auto-fill,minmax(min(${w}px,100%),${w}px))`;  // every card the same set width (b.cw, px); as many per row as fit
+const perRow = b => b.cw ? ` style="grid-template-columns:${cwCols(b.cw)}"` : b.perRow ? ` style="grid-template-columns:${perRowCols(b.perRow, b.kind)}"` : '';
 /* Pictures on blocks (set in Connections): b.bgpic = {lib:<picture key> | from:'md:key', what, row?, fit:'cover'|'contain', shade:0-.85} is drawn behind the block;
    b.icopic = {lib | from, what, row?} replaces an icon block's icon. From a note, it reads the row for the project it's working on. */
 function picOf(P){ if(!P) return ''; if(P.lib){ const x = PICS.find(y=>y.key===P.lib); return x ? picUrl(x) : ''; }
@@ -1640,13 +1670,14 @@ function blockHTML(b,bi,cols){
       inner = `${b.text?`<div class="lt" ${ed('text','Level name')}>${esc(b.text)}</div>`:''}<div class="xp"><i style="width:${pct}%"></i></div>
         <div class="ln">${Number(b.value).toLocaleString()} / ${Number(b.max).toLocaleString()} <span ${ed('note','note')}>${esc(b.note)}</span></div>`; break;
     }
-    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
+    case 'tiles': inner = `<div class="tiles"${perRow(b)}>${b.items.map((t,ti)=>`<div class="tile">${editing?`<span class="cgrip" data-card="${ti}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${t.icon?`<span class="ti">${ic(t.icon)}</span>`:''}
         <div class="tt" ${ed('items.'+ti+'.title','label')}>${esc(t.title)}</div>
         <div class="tv" ${ed('items.'+ti+'.value','value')}>${esc(t.value)}</div>
         <div class="tn" ${ed('items.'+ti+'.note','note',false)}>${esc(t.note)}</div>${xpartsOf(b).filter(p=>!(b.hide||[]).includes(p.key)).map(p=>fpartHTML(b, p, t, ti, partOrder(b).indexOf(p.key))).join('')}</div>`).join('')}</div>`; break;
     case 'chips': inner = `<div class="chips">${b.items.map((c,ci)=>{ const chip = `<span class="chip" ${ed('items.'+ci,'tag')}>${esc(c)}</span>`; return editing ? `<span class="bitw">${bitGrip(ci,'chip')}${chip}</span>` : chip; }).join('')}</div>`; break;
     case 'list': inner = b.items.map((c,ci)=>lineHTML(c,ci)).join(''); break;
     case 'divider': inner = oo ? `<div class="orn-div${oo.tint?' t':''}" style="${ornStyle(oo)}"></div>` : ''; break;
+    case 'courseview': inner = courseViewHTML(b); break;
     case 'skilltree': inner = skillTreeBlockHTML(b); break;
     case 'projskills': inner = projSkillsHTML(b); break;
     case 'textbox': { const L = Math.max(1, b.lines||1);
@@ -1657,9 +1688,9 @@ function blockHTML(b,bi,cols){
         <div class="dditems sditems">${b.items.map((c,ci)=>isDivLine(c) ? (editing ? lineHTML(c,ci).replace('<div data-f','<div class="isdiv" data-f') : `<hr class="sdiv">`) : lineHTML(c,ci)).join('')}</div>`:''}`; break;
     case 'dropdown': inner = `<button type="button" class="ddhead${b.ddbg==='none'?' nobg':''}${b.ddline==='none'?' noline':''}${b.ddfit==='hug' || (!b.ddfit && b.ddbg==='none' && b.ddline==='none') ? ' hug' : ''}" data-toggle="1" aria-expanded="false">${b.icon?`<span class="ico">${ic(b.icon)}</span>`:''}<span class="lab" ${ed('text','Header')}>${esc(b.text)}</span><span class="ddpin${b.pin?' on':''}" data-ddpin="1" role="button" title="${b.pin?'Pinned: the section grows to fit. Click to let it float over other sections':'Floats over other sections. Click to pin it, so the section grows to fit'}">${ic('pin')}</span><span class="chev">${ic('chev')}</span></button>
         <div class="dditems">${b.items.map((c,ci)=>lineHTML(c,ci)).join('')}</div>`; break;
-    case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
+    case 'names': inner = `<div class="fnames"${perRow(b)}>${b.items.map((f,fi)=>`<div class="fname">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}<span class="fico">${ic('file')}</span><div class="fnt" ${ed('items.'+fi,'file name')}>${esc(f)}</div></div>`).join('')}</div>`; break;
     case 'files': { const fps = fpartsOf(b), ord = partOrder(b);
-      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag to make it wider or narrower" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
+      inner = `<div class="fileboxes"${perRow(b)}>${b.items.map((f,fi)=>`<div class="filebox">${editing?`<span class="cgrip" data-card="${fi}" title="Drag to move this card" aria-hidden="true">⠿</span><span class="bitrz" title="Drag: every card this wide. Shift-drag: only this card" aria-hidden="true"></span>`:''}${fps.map(p=>fpartHTML(b, p, f, fi, ord.indexOf(p.key))).join('')}</div>`).join('')}</div>`; break; }
   }
   const w = Math.min(b.w||cols, cols);
   const x = b.x!=null ? Math.max(0, Math.min(b.x, cols-w)) : null;
@@ -2270,6 +2301,8 @@ const THEMES = {
 };
 let theme = 'atelier';
 const BUILTIN_THEMES = Object.keys(THEMES);
+// built-in themes can be edited in place; the edit is saved under the same key and Reset puts the original back
+const BUILTIN_ORIG = JSON.parse(JSON.stringify(THEMES));
 // the colours a theme sets, with plain names for the workshop
 const THEME_VARS = [['--canvas','Background'],['--hull','Sections'],['--panel','Cards and tiles'],['--line','Lines and borders'],['--gold','Accent'],['--gold-dim','Accent, soft'],['--violet','Second accent'],['--violet-deep','Second accent, deep'],['--head','Headings'],['--text','Text'],['--muted','Quiet text'],['--green','Good / done']];
 const themeBase = () => { const cs = getComputedStyle(document.documentElement), o = {}; THEME_VARS.forEach(([k])=>{ o[k] = (cs.getPropertyValue(k)||'').trim() || (k==='--canvas'?'#0b0a12':'#888888'); }); return o; };
@@ -2277,18 +2310,18 @@ const themeVals = key => ({...themeBase(), ...((THEMES[key]||THEMES.atelier).v)}
 // custom themes are shared by every layout: db collection "themes" (browser storage when there's no db)
 let themesCol = null;
 function setCustomThemes(list){
-  Object.keys(THEMES).forEach(k=>{ if(!BUILTIN_THEMES.includes(k)) delete THEMES[k]; });
-  list.forEach(t=>{ if(t && t.key && t.label && t.v) THEMES[t.key] = {label:t.label, v:t.v, custom:true}; });
+  Object.keys(THEMES).forEach(k=>{ if(!BUILTIN_THEMES.includes(k)) delete THEMES[k]; else THEMES[k] = JSON.parse(JSON.stringify(BUILTIN_ORIG[k])); });
+  list.forEach(t=>{ if(t && t.key && t.label && t.v) THEMES[t.key] = BUILTIN_THEMES.includes(t.key) ? {label:t.label, v:t.v, edited:true} : {label:t.label, v:t.v, custom:true}; });
   applyTheme(); renderPanel(); try{ renderSizebar(); }catch(_){} if($('themeDlg')?.open) renderThemeWS();
 }
-const customList = () => Object.entries(THEMES).filter(([,t])=>t.custom).map(([key,t])=>({key, label:t.label, v:t.v}));
+const customList = () => Object.entries(THEMES).filter(([,t])=>t.custom || t.edited).map(([key,t])=>({key, label:t.label, v:t.v}));
 function localThemes(){ try{ return JSON.parse(localStorage.getItem('atelier-themes')||'[]')||[]; }catch(_){ return []; } }
 async function saveCustomTheme(t){
-  THEMES[t.key] = {label:t.label, v:t.v, custom:true};
+  THEMES[t.key] = BUILTIN_THEMES.includes(t.key) ? {label:t.label, v:t.v, edited:true} : {label:t.label, v:t.v, custom:true};
   try{ if(themesCol) await themesCol.doc(t.key).set({key:t.key, label:t.label, v:t.v}); else localStorage.setItem('atelier-themes', JSON.stringify(customList())); }catch(_){ status("Couldn't save the theme."); }
 }
 async function deleteCustomTheme(key){
-  delete THEMES[key];
+  if(BUILTIN_THEMES.includes(key)) THEMES[key] = JSON.parse(JSON.stringify(BUILTIN_ORIG[key])); else delete THEMES[key];
   try{ if(themesCol) await themesCol.doc(key).delete(); else localStorage.setItem('atelier-themes', JSON.stringify(customList())); }catch(_){}
 }
 /* ---------- Uploaded fonts and pictures: files live in the artifact's asset store, their names in db "fonts" ---------- */
@@ -2793,7 +2826,8 @@ function menuTree(){
       K.push({id:'count', label:b.kind==='tiles'?'Cards':'Files', choices:nums(1,24), cur:b.items.length, set:v=>{
         const n=+v; while(b.items.length<n) b.items.push(blank()); if(b.items.length>n) b.items.length=n; }});
       if(b.kind==='names') K.push({id:'shuffle', label:'New random names', run:()=>{ b.items = randomNames(b.items.length); }});
-      K.push({id:'perrow', label:'Per row (at most)', choices:[['','Auto'],...nums(1,8)], cur:b.perRow||'', set:v=>{ if(v) b.perRow=+v; else delete b.perRow; }});
+      K.push({id:'perrow', label:'Per row (at most)', choices:[['','Auto'],...nums(1,8)], cur:b.perRow||'', set:v=>{ delete b.cw; if(v) b.perRow=+v; else delete b.perRow; }});
+      if(b.cw) K.push({id:'cardw', label:'Card width', choices:[['set',`${b.cw}px (dragged)`],['','Auto']], cur:'set', set:v=>{ if(!v) delete b.cw; }});
     }
     if(def.items || (b.kind==='search' && b.items)){
       const one = b.kind==='tiles'?'tile':b.kind==='chips'?'chip':(b.kind==='files'||b.kind==='names')?'file':'item';
@@ -2817,6 +2851,7 @@ function menuTree(){
       if(b.variant==='branches' || b.variant==='stars') K.push({id:'skproj', label:'Projects', choices:[['','Hide'],['1','Show']], cur:b.showProj?'1':'', set:v=>{ if(v) b.showProj=true; else delete b.showProj; }});
       if(b.variant==='branches' || b.variant==='stars') K.push({id:'sklook', label:'Look', choices:[['','Plain'],['game','Game']], cur:b.look||'', set:v=>{ if(v) b.look=v; else delete b.look; }});
     }
+    if(b.kind==='courseview') K.push({id:'cwcourse', label:'Course', choices:[['','Every course'], ...courseTree().filter(c=>!c.loose).map(c=>[String(c.v.idTag||c.name).replace(/"/g,''), esc(c.name)])], cur:b.course||'', set:v=>{ if(v) b.course=v; else delete b.course; }});
     if(b.kind==='projskills') K.push({id:'skp', label:'Project', choices:projectNames().map(p=>[String(p).replace(/"/g,''), esc(p)]), cur:b.project||projectNames()[0]||'', set:v=>{ b.project=v; }});
     if(b.kind==='skilltree' || b.kind==='projskills') K.push({id:'skview', label:'Open the Skill Tree View', close:true, run:()=>setTimeout(()=>openSkillView(b.root||null))});
     if(b.kind!=='icon' && b.kind!=='divider' && b.kind!=='skilltree' && b.kind!=='projskills') K.push({id:'inline', label:'Icon in text', grid:PICKABLE, cur:'', set:v=>insertIconToken(v)});
@@ -4492,8 +4527,8 @@ $('connRows').addEventListener('change', e=>{
 let twKey = null, twDraft = null;
 const hex6 = v => { v = String(v||'').trim(); if(/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); if(/^#[0-9a-f]{3}$/i.test(v)) return '#'+[...v.slice(1)].map(c=>c+c).join('').toLowerCase(); return null; };
 const themeSlug = label => 'c-' + (String(label).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'theme');
-// picking a theme: your own themes open ready to edit; built-in ones are read-only (Duplicate to change them)
-function twPick(k){ twKey = k; const t = THEMES[k]; twDraft = t?.custom ? {key:k, label:t.label, v:{...themeVals(k)}} : null; }
+// picking a theme opens it ready to edit, built-in ones too (Reset puts a built-in back the way it came)
+function twPick(k){ twKey = k; const t = THEMES[k]; twDraft = t ? {key:k, label:t.label, v:{...themeVals(k)}} : null; }
 let twFontsOpen = false;
 function openThemeWS(mode){
   if(mode==='new'){ const base = themeVals(THEMES[theme]?theme:'atelier'); twKey = null; twDraft = {label:'My theme', v:{...base}}; }
@@ -4509,7 +4544,7 @@ function renderThemeWS(){
   const builtin = !editing && BUILTIN_THEMES.includes(cur), own = editing && editing.key;
   $('tEdit').innerHTML = `${editing ? `<label class="trow"><span>Name</span><input class="input mini" id="twName" value="${esc(editing.label)}" maxlength="40"></label>` : `<div class="trow"><b>${esc(THEMES[cur].label)}</b></div>`}
     <div class="tbtns twtop">${editing
-      ? `<button class="btn small gold" id="twSave" type="button" title="Save it and use it on this layout">Save theme</button><button class="btn small" id="twCancel" type="button">${own?'Undo changes':'Cancel'}</button>${own?`<button class="btn small" id="twDup" type="button">Duplicate</button><button class="btn small" id="twDel" type="button">Delete</button>`:''}`
+      ? `<button class="btn small gold" id="twSave" type="button" title="Save it and use it on this layout">Save theme</button><button class="btn small" id="twCancel" type="button">${own?'Undo changes':'Cancel'}</button>${own && own!==theme?`<button class="btn small" id="twUse" type="button" title="Put it on this layout as it was saved">Use on this layout</button>`:''}${own?`<button class="btn small" id="twDup" type="button">Duplicate</button>${BUILTIN_THEMES.includes(own) ? (THEMES[own]?.edited?`<button class="btn small" id="twReset" type="button" title="Forget your changes and put this theme back the way it came">Reset to original</button>`:'') : `<button class="btn small" id="twDel" type="button">Delete</button>`}`:''}`
       : `<button class="btn small gold" id="twUse" type="button" ${cur===theme?'disabled':''}>${cur===theme?'In use':'Use on this layout'}</button><button class="btn small" id="twDup" type="button">Duplicate</button>`}</div>
     ${THEME_VARS.map(([k,l])=>{ const h = hex6(vals[k]) || '#888888';
       return `<label class="trow"><span>${l}</span><input class="input mini hexv" data-thex="${k}" value="${h}" ${locked?'disabled':''} aria-label="${l} hex"><input type="color" data-tv="${k}" value="${h}" ${locked?'disabled':''} aria-label="${l}"></label>`; }).join('')}
@@ -4533,7 +4568,7 @@ function renderThemeWS(){
     ${ORNS.length ? `<div class="torn"><span></span>${ORN_TIERS.map(([,l])=>`<span class="ch">${l}</span>`).join('')}${ORN_KINDS.map(([k,l])=>{ const os = ORNS.filter(o=>o.kind===k); if(!os.length) return '';
       return `<span class="kl">${esc(l.split(' / ')[0])}</span>${ORN_TIERS.map(([t,tl])=>`<select class="select mini" data-torn="${ornSlot(k,t)}" ${locked?'disabled':''} aria-label="${esc(l)}, ${tl}"><option value="">None</option>${os.map(o=>`<option value="${o.key}" ${vals[ornSlot(k,t)]===o.key?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`).join('')}`; }).join('')}</div>` : '<p class="hintx" style="margin:0">Upload ornaments in Files › Ornaments, then give each tier one here.</p>'}
 `;
-  $('tNote').textContent = editing ? 'Changes show in the preview. Save to keep them; your themes are shared by every layout.' : 'Built-in themes stay as they are. Duplicate one to change its colours, fonts, picture or ornaments.';
+  $('tNote').textContent = editing ? (BUILTIN_THEMES.includes(editing.key) ? 'Changes show in the preview. Save to keep them on this theme for every layout; Reset to original undoes them.' : 'Changes show in the preview. Save to keep them; your themes are shared by every layout.') : 'Pick a theme to edit it.';
   $('twFontFold')?.addEventListener('toggle', e=>{ twFontsOpen = e.target.open; });
   paintThemePreview(vals);
 }
@@ -4607,6 +4642,7 @@ $('tEdit').addEventListener('click', async e=>{
     twPick(key); theme = key; applyTheme(); render(); renderThemeWS();
     status(`Saved the theme “${label}” and put it on this layout. Save the layout to keep that choice.`);
   }
+  if(id==='twReset'){ const k = twKey; await deleteCustomTheme(k); twPick(k); applyTheme(); render(); renderThemeWS(); status(`Put “${THEMES[k].label}” back the way it came.`); }
   if(id==='twDel'){ const k = twKey, label = THEMES[k].label; await deleteCustomTheme(k); if(theme===k) theme = 'atelier'; twPick(theme); applyTheme(); render(); renderThemeWS(); status(`Deleted the theme “${label}”. Layouts that used it show Atelier colours.`); }
 });
 $('tClose').addEventListener('click', ()=>$('themeDlg').close());
@@ -5542,7 +5578,9 @@ document.addEventListener('pointerdown',e=>{
   const item = h.parentElement, bl = item.closest('.blk'), k = itemEls(bl).indexOf(item); if(k<0) return;
   const box = item.parentElement, card = !item.classList.contains('bitrow');
   bitRz = {h, item, box, k, bi:+bl.dataset.b, card, left:item.getBoundingClientRect().left};
-  if(card){ const gs = getComputedStyle(box), b = selW()?.blocks[bitRz.bi]; bitRz.gap = parseFloat(gs.columnGap)||8;
+  // plain drag on a card: every card in the block takes that width. Shift-drag: only this card spans more columns
+  if(card && !e.shiftKey){ bitRz.all = true; [...box.children].forEach(c=>{ c.style.gridColumn = ''; }); }
+  else if(card){ const gs = getComputedStyle(box), b = selW()?.blocks[bitRz.bi]; bitRz.gap = parseFloat(gs.columnGap)||8;
     // cards are sized in columns; a block that fits its cards automatically gets fixed columns (as many as show now)
     if(b && !b.perRow){ const cs = new Set([...box.children].map(c=>Math.round(c.getBoundingClientRect().left))).size; bitRz.fixCols = Math.max(2, cs);
       box.style.gridTemplateColumns = perRowCols(bitRz.fixCols, b.kind); }
@@ -5552,7 +5590,11 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!bitRz) return;
   const d = bitRz, bw = d.box.getBoundingClientRect().width, want = e.clientX - d.left;
-  if(d.card){
+  if(d.all){
+    const w = Math.max(40, Math.min(Math.round(bw/canvasZoom), Math.round(want/canvasZoom/4)*4));
+    d.val = w; d.box.style.gridTemplateColumns = cwCols(w);
+    status(`Every card is ${w}px wide.`);
+  } else if(d.card){
     const colW = (bw + d.gap)/d.cols, n = Math.max(1, Math.min(d.cols, Math.round((want + d.gap)/colW)));
     d.val = n>1 ? n : ''; d.item.style.gridColumn = n>1 ? `span ${n}` : '';
     status(`Card is ${n} column${n>1?'s':''} wide (of ${d.cols}).`);
@@ -5565,7 +5607,8 @@ document.addEventListener('pointermove',e=>{
 function endBitRz(){
   if(!bitRz) return; const d = bitRz; bitRz = null; d.h.classList.remove('on');
   const w = selW(), b = w?.blocks[d.bi];
-  if(b && d.val!==undefined){
+  if(b && d.all && d.val!==undefined){ b.cw = d.val; if(b.ist){ b.ist.forEach(st=>{ if(st) delete st.span; }); istClean(b); } }
+  else if(b && d.val!==undefined){
     b.ist = b.ist||[]; istPad(b); const st = b.ist[d.k] = {...(b.ist[d.k]||{})}, key = d.card ? 'span' : 'bw';
     if(d.val) st[key] = d.val; else delete st[key]; istClean(b);
     if(d.fixCols && b.ist) b.perRow = d.fixCols;
@@ -5783,21 +5826,57 @@ const SKILL_SAMPLE = parseMdBundle(SKILL_SAMPLE_MD).items;
 const isSkillRow = c => lc(c?.vals?.type)==='skill' || /^sk-/i.test(String(c?.vals?.idTag||''));
 const skillFiles = () => { try{ return (MDS||[]).filter(m=>m && m.key!=='_folders' && (m.inst||[]).some(isSkillRow)); }catch(_){ return []; } };
 const listIn = v => (Array.isArray(v) ? v : String(v??'').split(/,\s*|\n/)).map(x=>linkName(String(x).trim())).filter(Boolean);
-function fileSkills(){ const out = [];
+function fileSkills(){ const out = [], byTag = new Map();
+  skillFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(isSkillRow(c) && String(c.vals?.idTag||'').trim()) byTag.set(lc(c.vals.idTag), c.name); }));
+  const parentOf = v => { const raw = String(v.parent || v.parentSkill || '').trim(); return byTag.get(lc(raw)) || linkName(raw); };
   skillFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(!isSkillRow(c)) return; const v = c.vals||{};
     out.push({name:c.name, type:'skill', ...(String(v.idTag||'').trim() ? {idTag:String(v.idTag).trim()} : {}), domain:String(v.domain||''), level:String(v.level||'').trim().toUpperCase(),
-      state:lc(v.state)||'dormant', xp:Math.max(0, +v.xp||0), parent:linkName(String(v.parent||'')), prerequisites:listIn(v.prerequisites), planet:String(v.planet||''), note:String(v.note||''), _src:{file:m.key, id:c.id}}); }));
+      state:lc(v.state)||'dormant', xp:Math.max(0, +v.xp||0), parent:parentOf(v), prerequisites:listIn(v.prerequisites), planet:String(v.planet||''), note:String(v.note||''), _src:{file:m.key, id:c.id}}); }));
   return out; }
 const skillsInFiles = () => fileSkills().length>0;
 /* Coursework lives in Files too (2026-12-11): rows whose type is coursework (or whose idTag starts with crs-), e.g. the
    Coursework file. The sk- tags in their tags property are the skills they work on. */
-const isCourseRow = c => lc(c?.vals?.type)==='coursework' || /^crs-/i.test(String(c?.vals?.idTag||''));
+/* 2026-12-12 (Sylvia): the Coursework file is the course (one row per course, idTag csw-…). Modules (Modules file) point
+   to their course with `course`, lessons (Lesson file) to their module with `module` (the module's name). Only the
+   course has an idTag. A row's kind comes from type, or from type coursework + subtype module / lesson. */
+const subOf = c => lc(c?.vals?.subtype);
+const isModuleRow = c => { const t = lc(c?.vals?.type); return t==='module' || (t==='coursework' && subOf(c)==='module'); };
+const isLessonRow = c => { const t = lc(c?.vals?.type); return t==='lesson' || (t==='coursework' && subOf(c)==='lesson'); };
+const isCourseRow = c => !isModuleRow(c) && !isLessonRow(c) && (['coursework','course'].includes(lc(c?.vals?.type)) || /^csw-/i.test(String(c?.vals?.idTag||'')));
+function rowsWhere(fn){ const out = []; try{ (MDS||[]).forEach(m=>{ if(!m || m.key==='_folders') return; (m.inst||[]).forEach(c=>{ if(fn(c)) out.push({file:m.key, id:c.id, name:c.name, v:c.vals||{}}); }); }); }catch(_){} return out; }
+const cwNum = v => { const n = parseFloat(String(v??'').replace('%','')); return isFinite(n) ? n : null; };
+const cwAvg = xs => { const ns = xs.filter(x=>x!=null); return ns.length ? Math.round(ns.reduce((a,b)=>a+b,0)/ns.length) : null; };
+const cwStatus = v => { const t = lc(v).replace(/[\s_]+/g,'-'); return ({'to-do':'todo', doing:'in-progress', 'in-progres':'in-progress', complete:'done', completed:'done', finished:'done'})[t] || t || 'todo'; };
+const CW_COLS = [['todo','To do'],['in-progress','In progress'],['review','In review'],['paused','Paused'],['done','Done']];
+const cwStatusLabel = s => (CW_COLS.find(c=>c[0]===s)||[s, s ? s[0].toUpperCase()+s.slice(1) : 'To do'])[1];
+// the whole chain: [{course row, modules:[{module row, lessons:[lesson rows]}]}], with progress and XP worked out where a row leaves them empty
+function courseTree(){
+  const cs = rowsWhere(isCourseRow), ms = rowsWhere(isModuleRow), ls = rowsWhere(isLessonRow), usedM = new Set();
+  const lessonsOf = m => ls.filter(l=>lc(linkName(String(l.v.module||'')))===lc(m.name)).map(l=>({...l, status:cwStatus(l.v.status), progress:cwNum(l.v.progress) ?? (cwStatus(l.v.status)==='done'?100:0), xp:cwNum(l.v.xp)||0}));
+  const modOut = m => { const L = lessonsOf(m), st = cwStatus(m.v.status);
+    return {...m, lessons:L, status:st, progress:(L.length ? cwAvg(L.map(l=>l.progress)) : null) ?? cwNum(m.v.progress) ?? (st==='done'?100:0), xp:cwNum(m.v.xp) ?? L.reduce((a,l)=>a+l.xp,0), done:L.filter(l=>l.status==='done').length}; };
+  const tree = cs.map(c=>{ const keys = [lc(c.v.idTag), lc(c.name)].filter(Boolean);
+    const mods = ms.filter(m=>keys.includes(lc(linkName(String(m.v.course||''))))).map(m=>{ usedM.add(m.id); return modOut(m); });
+    const st = cwStatus(c.v.status);
+    return {...c, modules:mods, status:st, tags:tagsIn(c.v.tags).filter(t=>/^sk-/i.test(t)), progress:cwNum(c.v.progress) ?? cwAvg(mods.map(m=>m.progress)) ?? (st==='done'?100:0), xp:cwNum(c.v.xp) ?? mods.reduce((a,m)=>a+m.xp,0)}; });
+  const loose = ms.filter(m=>!usedM.has(m.id));
+  if(loose.length) tree.push({file:null, id:'_loose', name:'Modules without a course', v:{}, modules:loose.map(modOut), status:'', tags:[], progress:null, xp:0, loose:true});
+  return tree; }
+const coursesForSkill = s => { const t = lc(skTag(s)); return courseTree().filter(c=>c.tags.some(x=>lc(x)===t)); };
+// after a lesson changes, its module's progress (and status) follow its lessons, written back to the Modules row
+async function cwSyncModule(file, id){ const t = courseTree(); for(const c of t) for(const m of c.modules){ if(!m.lessons.some(l=>l.file===file && l.id===id)) continue;
+  const p = String(m.progress??0), st = m.lessons.every(l=>l.status==='done') ? 'done' : m.lessons.some(l=>l.status!=='todo') ? 'in-progress' : 'todo';
+  if(String(m.v.progress??'')!==p || cwStatus(m.v.status)!==st) await saveRowVals(m.file, m.id, {progress:p, status:st}); return; } }
+// change one row's properties in its Files note
+async function saveRowVals(file, id, patch, name){ const m = MDS.find(x=>x.key===file); if(!m) return; const inst = clone(m.inst||[]), c = inst.find(x=>x.id===id); if(!c) return;
+  c.vals = {...(c.vals||{})}; Object.entries(patch).forEach(([k,v])=>{ if(v==null) delete c.vals[k]; else c.vals[k] = String(v); }); if(name) c.name = name; await saveMd({...m, inst}); }
+const cwBar = p => `<span class="cwbar" title="${p==null?'no progress yet':p+'%'}"><i style="width:${Math.max(0,Math.min(100,p||0))}%"></i></span>`;
 const courseFiles = () => { try{ return (MDS||[]).filter(m=>m && m.key!=='_folders' && (m.inst||[]).some(isCourseRow)); }catch(_){ return []; } };
 function fileCourses(){ const out = [];
   courseFiles().forEach(m=>(m.inst||[]).forEach(c=>{ if(!isCourseRow(c)) return; const v = c.vals||{}, it = {name:c.name, type:'coursework', note:String(v.note||''), _src:{file:m.key, id:c.id}};
     if(String(v.idTag||'').trim()) it.idTag = String(v.idTag).trim();
     { const t = []; ['tags', ...CW_OLD].forEach(k=>tagsIn(v[k]).filter(x=>/^sk-/i.test(x)).forEach(x=>{ if(!t.some(y=>lc(y)===lc(x))) t.push(x); })); it.tags = t; }
-    ['course','pmLink','status','progress','xp'].forEach(k=>{ if(String(v[k]??'').trim()) (it.info ||= {})[k] = String(v[k]).trim(); });
+    ['pmLink','status','progress','xp'].forEach(k=>{ if(String(v[k]??'').trim()) (it.info ||= {})[k] = String(v[k]).trim(); });
     out.push(it); }));
   return out; }
 const coursesInFiles = () => fileCourses().length>0;
@@ -5813,7 +5892,7 @@ function saveCourseRows(list){
     { const keep = tagsIn(vals.tags).filter(t=>!/^sk-/i.test(t)); if((x.tags||[]).length || keep.length || 'tags' in vals) v.tags = [...keep, ...(x.tags||[])].join(', '); } if(x.note || 'note' in vals) v.note = x.note||''; return v; };
   files.forEach((m, fi)=>{
     const inst = (m.inst||[]).flatMap(c=>{ if(!isCourseRow(c)) return [c]; const x = byId.get(c.id); return x ? [{...c, name:x.name, vals:put(c.vals||{}, x)}] : []; });
-    if(fi===0) cw.filter(x=>!x._src).forEach(x=>inst.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:x.name, vals:put({idTag:'crs-'+camelTag(x.name)}, x)}));
+    if(fi===0) cw.filter(x=>!x._src).forEach(x=>inst.push({id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), name:x.name, vals:put({type:'coursework', idTag:'csw-'+camelTag(x.name)}, x)}));
     if(JSON.stringify(inst)!==JSON.stringify(m.inst||[])) saveMd({...m, inst}); });
 }
 // write skills back to their Files rows; a new skill becomes a new row of the first skill file
@@ -5821,7 +5900,7 @@ function saveSkillRows(list){
   const files = skillFiles(); if(!files.length) return;
   const sk = list.filter(x=>x.type==='skill'), byId = new Map(sk.filter(x=>x._src).map(x=>[x._src.id, x]));
   const put = (vals, x) => { const v = {...vals, type:vals.type||'skill', idTag:skTag(x), domain:x.domain||'', level:x.level||'', state:x.state||'dormant', xp:String(+x.xp||0)};
-    if(x.parent || 'parent' in vals) v.parent = x.parent||''; if((x.prerequisites||[]).length || 'prerequisites' in vals) v.prerequisites = (x.prerequisites||[]).join(', ');
+    if(x.parent || 'parent' in vals || 'parentSkill' in vals){ const ps = x.parent && sk.find(y=>lc(y.name)===lc(x.parent)); v.parent = x.parent ? (ps ? skTag(ps) : x.parent) : ''; delete v.parentSkill; }  // parent is written as the parent skill's sk- idTag if((x.prerequisites||[]).length || 'prerequisites' in vals) v.prerequisites = (x.prerequisites||[]).join(', ');
     if(x.planet || 'planet' in vals) v.planet = x.planet||''; if(x.note || 'note' in vals) v.note = x.note||'';
     Object.keys(v).forEach(k=>{ if(v[k]==='' && !(k in vals)) delete v[k]; }); return v; };
   files.forEach((m, fi)=>{
@@ -5843,6 +5922,7 @@ const tagsIn = v => String(Array.isArray(v) ? v.join(',') : v ?? '').split(/[,\s
 function tagProjects(){ const out = new Map();
   try{ (MDS||[]).forEach(m=>{ if(!m || m.key==='_folders') return; lvRows(parseMd(m.text||''), m).forEach(r=>{
     const sk = tagsIn(r.get('tags')).filter(t=>/^sk-/i.test(t)); if(!sk.length) return;
+    if(['coursework','course','module','lesson','skill'].includes(lc(r.get('type')))) return;  // courses, modules and lessons aren't projects
     const id = String(r.get('idTag')||'').trim(), name = id || r.name; if(!name) return;
     const p = out.get(lc(name)) || {name, file:m.name, row:r.name, tags:new Set()}; sk.forEach(t=>p.tags.add(lc(t))); out.set(lc(name), p); }); }); }catch(_){}
   return [...out.values()]; }
@@ -5922,7 +6002,7 @@ function skillSVG(forest, shape, opt={}){
   if(opt.projects){
     const maxD = Math.max(0, ...lay.nodes.map(n=>n.d));
     const links = [...tagProjects().map(p=>({s: skillsAll().find(x=>x.type==='project' && lc(x.name)===lc(p.name)) || {name:p.name, type:'project'}, rel: n=>p.tags.has(lc(skTag(n.s))) ? 'prj' : null})),
-      ...coursesAll().map(c=>({s:c, rel: n=>{ const k = courseRel(c, n.s); return k ? 'cw-'+k : null; }}))];
+];
     links.forEach(L=>{
       const users = lay.nodes.filter(n=>L.rel(n)); if(!users.length && !opt.allProjects) return;
       const it = L.s; users.rels = users.map(u=>L.rel(u));
@@ -5955,6 +6035,11 @@ function skillSVG(forest, shape, opt={}){
   lay.edges.forEach(([a,b])=>{ h += `<path class="ske${lit(a,b)?' lit':''}" d="${curve(a,b)}"/>`; });
   if(opt.prereqs!==false) lay.nodes.forEach(n=>(n.s.prerequisites||[]).forEach(q=>{ const m = byName.get(lc(q)); if(m && m!==n) h += `<path class="ske pre" d="M${m.x},${m.y} Q${(m.x+n.x)/2+(n.y-m.y)*.15},${(m.y+n.y)/2-(n.x-m.x)*.15} ${n.x},${n.y}"/>`; }));
   P.forEach(p=>p.users.forEach((u,i)=>{ h += `<path class="ske ${(p.users.rels||[])[i]||'prj'}" d="M${u.x},${u.y} L${p.x},${p.y}"/>`; }));
+  // coursework is not drawn as a node: a course that pairs two or more skills is a bridge between them (click it to open the course)
+  if(opt.bridges!==false) coursesAll().forEach(c=>{ const ns = lay.nodes.filter(n=>courseRel(c, n.s)); if(ns.length<2) return;
+    const on = opt.sel && lc(opt.sel)===lc(c.name); let d = '';
+    for(let k=1;k<ns.length;k++){ const a = ns[k-1], b = ns[k], mx = (a.x+b.x)/2 + (b.y-a.y)*.22, my = (a.y+b.y)/2 - (b.x-a.x)*.22; d += `M${a.x.toFixed(1)},${a.y.toFixed(1)} Q${mx.toFixed(1)},${my.toFixed(1)} ${b.x.toFixed(1)},${b.y.toFixed(1)} `; }
+    h += `<g class="skbr${on?' on':''}" data-skname="${esc(c.name)}" data-course="1"><path class="hit" d="${d}"/><path class="br" d="${d}"/><title>${esc(c.name)} · pairs ${esc(ns.map(n=>n.s.name).join(', '))}</title></g>`; });
   const lab = n => { const r = skR(n.s), t = esc(trunc(n.s.name, maxLab));
     return shape==='stars' ? `<text class="lab" x="0" y="${r+13}" text-anchor="middle">${t}</text>` : `<text class="lab" x="${r+7}" y="4">${t}</text>`; };
   lay.nodes.forEach(n=>{ const r = skR(n.s), on = opt.sel && lc(opt.sel)===lc(n.s.name), lifted = opt.live && lc(opt.live.name)===lc(n.s.name);
@@ -5969,6 +6054,48 @@ function skillSVG(forest, shape, opt={}){
   const z = opt.zoom || 1;
   return `<svg class="sksvg${opt.fixed?'':' fit'}${game?' game':''}" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${W.toFixed(1)} ${H.toFixed(1)}"${opt.fixed?` width="${(W*z).toFixed(0)}" height="${(H*z).toFixed(0)}"`:''} role="img" aria-label="Skill tree">${h}</svg>`;
 }
+/* the Course view block (PM-like): a course's modules and lessons as a folding list, or its lessons on a board by status.
+   In Preview: click a row to edit its properties (saved to its Files row), drag a lesson card to another column to change its status. */
+let cwShut = new Set();
+const cwRowAttr = r => `data-crow="${esc(r.file)}|${esc(r.id)}"`;
+function courseViewHTML(b){
+  let list = courseTree(); if(b.course) list = list.filter(c=>lc(c.v.idTag)===lc(b.course) || lc(c.name)===lc(b.course));
+  if(!list.length) return `<div class="sk-empty">${b.course ? 'That course isn\'t in Files any more.' : 'No courses yet. Add rows to the Coursework file in Files (type coursework, idTag csw-…).'}</div>`;
+  const chip = st => `<span class="cwst cw-${esc(st)}">${esc(cwStatusLabel(st))}</span>`;
+  const head = c => `<div class="cwhead" ${c.file?cwRowAttr(c):''}><b>${esc(c.name)}</b>${c.status?chip(c.status):''}${cwBar(c.progress)}<small>${c.progress??0}% · ${c.xp} XP · ${c.modules.length} module${c.modules.length===1?'':'s'}</small>${c.tags.length?`<span class="cwtags">${c.tags.map(t=>{ const sk = skByTag(t); return `<span class="chip">${esc(sk?sk.name:t)}</span>`; }).join('')}</span>`:''}</div>`;
+  if((b.variant||'list')==='board'){
+    return list.map(c=>{ const L = c.modules.flatMap(m=>m.lessons.map(l=>({...l, mod:m.name})));
+      const cols = CW_COLS.filter(([k])=>['todo','in-progress','done'].includes(k) || L.some(l=>l.status===k)); L.forEach(l=>{ if(!cols.some(x=>x[0]===l.status)) cols.push([l.status, cwStatusLabel(l.status)]); });
+      return `<div class="cwcourse">${head(c)}<div class="cwboard">${cols.map(([k,lab])=>{ const here = L.filter(l=>l.status===k);
+        return `<div class="cwcol" data-cwcol="${esc(k)}"><div class="cwcolh">${esc(lab)} <small>${here.length}</small></div>${here.map(l=>`<div class="cwcard" draggable="true" ${cwRowAttr(l)}><b>${esc(l.name)}</b><small>${esc(l.mod)}${l.xp?` · ${l.xp} XP`:''}</small>${cwBar(l.progress)}</div>`).join('')}</div>`; }).join('')}</div></div>`; }).join('');
+  }
+  return list.map(c=>`<div class="cwcourse">${head(c)}${c.modules.map(m=>{ const k = m.file+'|'+m.id, shut = cwShut.has(k);
+    return `<div class="cwmod${shut?' shut':''}"><div class="cwmh" ${cwRowAttr(m)}><button type="button" class="cwfold" data-cwfold="${esc(k)}" aria-label="${shut?'Open':'Fold'} ${esc(m.name)}">${shut?'▸':'▾'}</button><span class="nm">${esc(m.name)}</span>${chip(m.status)}${cwBar(m.progress)}<small>${m.lessons.length?`${m.done}/${m.lessons.length}`:''}${m.xp?` · ${m.xp} XP`:''}</small></div>
+      ${shut ? '' : m.lessons.map(l=>`<div class="cwl" ${cwRowAttr(l)}><span class="tick${l.status==='done'?' on':''}" data-cwtick="1" title="Done / not done">${l.status==='done'?'✓':''}</span><span class="nm">${esc(l.name)}</span>${chip(l.status)}${cwBar(l.progress)}<small>${l.xp?`${l.xp} XP`:''}</small></div>`).join('')}</div>`; }).join('') || '<p class="hintx" style="margin:4px 0">No modules point to this course yet (Modules file › course).</p>'}</div>`).join('');
+}
+// edit one row (course, module or lesson) in a small window; saves to Files
+let cwEditing = null;
+function openRowDlg(file, id){ const m = MDS.find(x=>x.key===file), c = m?.inst?.find(x=>x.id===id); if(!c) return; cwEditing = {file, id};
+  const keys = [...new Set([...parseMd(m.text||'').props.map(p=>p.k), ...Object.keys(c.vals||{})])];
+  $('rowH').textContent = `${m.name} › ${c.name}`; $('rowName').value = c.name;
+  $('rowFields').innerHTML = keys.map(k=>{ const v = String(c.vals?.[k]??''), isSt = k==='status';
+    return `<label class="trow"><span>${esc(k)}</span>${isSt ? `<select class="select mini" data-rowk="status">${[...new Set([...CW_COLS.map(x=>x[0]), cwStatus(v)])].map(s=>`<option value="${esc(s)}" ${s===cwStatus(v)?'selected':''}>${esc(cwStatusLabel(s))}</option>`).join('')}</select>` : `<input class="input mini" data-rowk="${esc(k)}" value="${esc(v)}">`}</label>`; }).join('');
+  try{ $('rowDlg').showModal(); }catch(_){ $('rowDlg').setAttribute('open',''); } }
+async function rowSave(){ if(!cwEditing) return; const patch = {}; $('rowFields').querySelectorAll('[data-rowk]').forEach(i=>{ patch[i.dataset.rowk] = i.value.trim()==='' ? null : i.value.trim(); });
+  const nm = $('rowName').value.trim(); await saveRowVals(cwEditing.file, cwEditing.id, patch, nm||null); await cwSyncModule(cwEditing.file, cwEditing.id); $('rowDlg').close(); cwEditing = null; render(); status('Saved to Files.'); }
+$('canvas').addEventListener('click', e=>{
+  const f = e.target.closest('.blk [data-cwfold]'); if(f){ e.stopPropagation(); const k = f.dataset.cwfold; if(cwShut.has(k)) cwShut.delete(k); else cwShut.add(k); render(); return; }
+  if(!$('app').classList.contains('preview')) return;
+  const r = e.target.closest('.blk [data-crow]'); if(!r) return; const [file, id] = r.dataset.crow.split('|');
+  if(e.target.closest('[data-cwtick]')){ const m = MDS.find(x=>x.key===file), c = m?.inst?.find(x=>x.id===id); if(!c) return; const done = cwStatus(c.vals?.status)==='done';
+    saveRowVals(file, id, {status: done ? 'todo' : 'done', progress: done ? '0' : '100'}).then(()=>cwSyncModule(file, id)).then(()=>render()); return; }
+  openRowDlg(file, id); }, true);
+let cwDragRow = null;
+$('canvas').addEventListener('dragstart', e=>{ const c = e.target.closest?.('.cwcard'); if(!c || !$('app').classList.contains('preview')) return; cwDragRow = c.dataset.crow; e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', cwDragRow); }catch(_){} });
+$('canvas').addEventListener('dragover', e=>{ const col = e.target.closest?.('.cwcol'); if(!col || !cwDragRow) return; e.preventDefault(); document.querySelectorAll('.cwcol.drop').forEach(x=>x!==col && x.classList.remove('drop')); col.classList.add('drop'); });
+$('canvas').addEventListener('drop', e=>{ const col = e.target.closest?.('.cwcol'); if(!col || !cwDragRow) return; e.preventDefault(); const [file, id] = cwDragRow.split('|'), st = col.dataset.cwcol; cwDragRow = null;
+  saveRowVals(file, id, st==='done' ? {status:st, progress:'100'} : {status:st}).then(()=>cwSyncModule(file, id)).then(()=>{ render(); status(`Moved to ${cwStatusLabel(st)}.`); }); });
+$('canvas').addEventListener('dragend', ()=>{ cwDragRow = null; document.querySelectorAll('.cwcol.drop').forEach(x=>x.classList.remove('drop')); });
 // the Skill tree block: an indented list, branches or a constellation of the skills
 function skillTreeBlockHTML(b){
   const forest = skillForest({root:b.root, domain:b.domain, depth:b.depth});
@@ -6045,9 +6172,10 @@ function renderSkillEd(){
     const inf = s.info||{}, infTxt = ['course','status','progress','xp'].filter(k=>inf[k]).map(k=>`${k}: ${inf[k]}${k==='progress'?'%':''}`).join(' · ');
     $('skEd').innerHTML = `<h4>▭ Coursework</h4>${s._src ? `<p class="hintx">From Files: ${esc(MDS.find(m=>m.key===s._src.file)?.name||'')} › ${esc(s.name)}. Changes here save to that row.</p>` : ''}
       <label>Name<input class="input" data-ske="name" value="${esc(s.name)}"></label>
-      ${s._src ? `<label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="crs-${esc(camelTag(s.name))}"></label>` : ''}
+      ${s._src ? `<label>idTag<input class="input tagid" data-ske="idTag" value="${esc(s.idTag||'')}" placeholder="csw-${esc(camelTag(s.name))}"></label>` : ''}
       ${infTxt || inf.pmLink ? `<p class="hintx">${esc(infTxt)}${inf.pmLink ? `${infTxt?' · ':''}PM: ${esc(String(inf.pmLink).replace(/^\[\[(?:[^|\]]*\|)?([^\]]*)\]\]$/,'$1'))}` : ''}</p>` : ''}
       ${CW_KINDS.map(kindRow).join('')}
+      ${(()=>{ const t = courseTree().find(x=>x.id===s._src?.id); return t ? `<div><span class="hintx">Modules and lessons</span>${cwTreeHTML([t], null, true)}</div>` : ''; })()}
       <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
       <div class="btns"><button class="btn small" id="skOneMd" type="button">Show this note as .md</button><button class="btn small danger" id="skDel" type="button">Delete coursework</button></div>`;
     return;
@@ -6065,7 +6193,7 @@ function renderSkillEd(){
     <div class="two"><label>XP<input class="input" type="number" min="0" data-ske="xp" value="${+s.xp||0}"></label>
       <label>Planet<input class="input" data-ske="planet" value="${esc(s.planet||'')}" placeholder="e.g. Lensura"></label></div>
     <div><span class="hintx">Projects tagged with ${esc(skTag(s))}</span><div class="tags">${projectsForSkill(s).map(p=>`<span class="tag link" data-skgo="${esc(p.name)}">${esc(p.name)}</span>`).join('') || '<span class="hintx">None yet. Add the tag to a project\'s tags in Files.</span>'}</div></div>
-    <div><span class="hintx">Coursework</span><div class="tags">${coursesAll().filter(c=>courseRel(c, s)).map(c=>`<span class="tag link" data-skgo="${esc(c.name)}">${esc(c.name)}</span>`).join('') || '<span class="hintx">None yet.</span>'}</div></div>
+    <div><span class="hintx">Coursework tagged ${esc(skTag(s))}</span>${cwTreeHTML(coursesForSkill(s), s) || '<p class="hintx" style="margin:2px 0">None yet. Add the tag to a course\'s tags in Files › Coursework.</p>'}</div>
     <div><span class="hintx">Prerequisites (needs these first)</span><div class="tags">${tagList('prerequisites','pre')}</div>
       <select class="select" data-skadd="prerequisites" aria-label="Add a prerequisite"><option value="">+ Add a prerequisite…</option>${skillsOnly().filter(x=>x.name!==s.name && !(s.prerequisites||[]).some(q=>lc(q)===lc(x.name))).map(x=>`<option value="${esc(x.name)}">${esc(x.name)}</option>`).join('')}</select></div>
     <label>Note<textarea class="input" data-ske="note">${esc(s.note||'')}</textarea></label>
@@ -6073,6 +6201,12 @@ function renderSkillEd(){
     <div class="btns"><button class="btn small" id="skChild" type="button">+ Skill under this</button><button class="btn small" id="skOneMd" type="button">Show this note as .md</button><button class="btn small danger" id="skDel" type="button">Delete skill</button></div>
     <datalist id="skDomList">${skillDomains().map(d=>`<option value="${esc(d)}">`).join('')}</datalist>`;
 }
+// a small course › modules › lessons list for the Skills panel; with a skill, the other skills a course pairs it with show too
+function cwTreeHTML(list, skill, open){ if(!list.length) return '';
+  return `<div class="cwtree">${list.map(c=>{ const others = skill ? c.tags.filter(t=>lc(t)!==lc(skTag(skill))).map(t=>skByTag(t)).filter(Boolean) : [];
+    return `<details class="cwc" ${open?'open':''}><summary>${open?'':`<b class="link" data-skgo="${esc(c.name)}">${esc(c.name)}</b>`}${cwBar(c.progress)}<small>${c.progress??0}% · ${c.xp} XP</small></summary>
+      ${others.length ? `<p class="hintx" style="margin:2px 0">Pairs it with ${others.map(o=>`<span class="link" data-skgo="${esc(o.name)}">${esc(o.name)}</span>`).join(', ')}</p>` : ''}
+      ${c.modules.map(m=>`<div class="cwm"><span>${esc(m.name)}</span>${cwBar(m.progress)}<small>${m.lessons.length ? `${m.done}/${m.lessons.length} lessons` : cwStatusLabel(m.status)}</small></div>`).join('') || '<p class="hintx" style="margin:2px 0">No modules point to it yet.</p>'}</details>`; }).join('')}</div>`; }
 // change the skills list: work on a copy, save it, redraw
 function skEdit(fn){ const list = clone(skillsAll()); const r = fn(list); saveSkills(list); renderSkillView(); return r; }
 const freeName = base => { let n = base, k = 2; while(skillByName(n)) n = `${base} ${k++}`; return n; };
@@ -6080,7 +6214,7 @@ const freeName = base => { let n = base, k = 2; while(skillByName(n)) n = `${bas
 function retagCourses(list, from, to){ if(!from || !to || lc(from)===lc(to)) return; list.forEach(c=>{ if(c.type!=='coursework') return; CW_KINDS.forEach(([k])=>{ if(c[k]) c[k] = c[k].map(t=>lc(t)===lc(from) ? to : t); }); }); }
 function renameSkill(list, from, to){
   { const it = list.find(x=>lc(x.name)===lc(from)); if(it && it.type==='skill' && (!it.idTag || lc(it.idTag)===lc(skTag({name:from})))){ const nt = skTag({name:to}); retagCourses(list, skTag(it), nt); if(it.idTag) it.idTag = nt; } }  // a tag that came from the name follows the new name
-  { const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(from)); if(c && c.idTag && lc(c.idTag)===lc('crs-'+camelTag(from))) c.idTag = 'crs-'+camelTag(to); }
+  { const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(from)); if(c && c.idTag && lc(c.idTag)===lc('csw-'+camelTag(from))) c.idTag = 'csw-'+camelTag(to); }
   list.forEach(x=>{ if(lc(x.name)===lc(from)) x.name = to; if(lc(x.parent)===lc(from)) x.parent = to;
     ['projects','prerequisites'].forEach(k=>{ if(x[k]) x[k] = x[k].map(y=>lc(y)===lc(from)?to:y); }); });
   widgets.forEach(w=>w.blocks.forEach(b=>{ if(lc(b.root)===lc(from)) b.root = to; if(lc(b.project)===lc(from)) b.project = to; }));
@@ -6092,8 +6226,8 @@ $('skEd').addEventListener('change', e=>{
     let v = e.target.value; if(k!=='note') v = v.trim();
     if(k==='name'){ if(!v || (lc(v)!==lc(cur.name) && skillByName(v))){ status(v?`There's already a note called “${v}”.`:'A skill needs a name.'); renderSkillEd(); return; }
       const from = cur.name; skEdit(list=>renameSkill(list, from, v)); skSel = v; renderSkillView(); status(`Renamed “${from}” to “${v}”. Links to it were updated.`); return; }
-    if(k==='idTag' && cur.type==='coursework'){ if(v && !/^crs-/i.test(v)) v = 'crs-' + v.replace(/^-+/,'');
-      skEdit(list=>{ const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(cur.name)); c.idTag = v || ('crs-' + camelTag(cur.name)); }); status(`${cur.name}'s idTag is now ${v || 'crs-' + camelTag(cur.name)}.`); return; }
+    if(k==='idTag' && cur.type==='coursework'){ if(v && !/^csw-/i.test(v)) v = 'csw-' + v.replace(/^-+/,'');
+      skEdit(list=>{ const c = list.find(x=>x.type==='coursework' && lc(x.name)===lc(cur.name)); c.idTag = v || ('csw-' + camelTag(cur.name)); }); status(`${cur.name}'s idTag is now ${v || 'crs-' + camelTag(cur.name)}.`); return; }
     if(k==='idTag'){ if(v && !/^sk-/i.test(v)) v = 'sk-' + v.replace(/^-+/,''); const old = skTag(cur), nw = v || skTag({name:cur.name});
       if(v && skillsOnly().some(x=>x!==cur && lc(skTag(x))===lc(v))){ status(`Another skill already has the idTag ${v}.`); renderSkillEd(); return; }
       skEdit(list=>{ const s = list.find(x=>lc(x.name)===lc(cur.name)); if(v) s.idTag = v; else delete s.idTag; retagCourses(list, old, nw); });
@@ -6518,17 +6652,50 @@ const showV = v => Array.isArray(v) ? v.join(', ') : String(v);
    rewrites the frontmatter); each extra column is a stand-in copy (m.inst = [{id, name, vals:{prop:value}}]) kept
    beside the note, so it never changes the note. Generate & Fill adds a copy filled from the Sample. */
 let ptAdding = false, ptEditHead = null;
+/* A template file holds its vault notes (Sylvia, 2026-12-12): the properties filled in on the template are its
+   defining properties (★), e.g. type: TRC. In the Bridge app the vault is searched for notes whose properties match
+   them all (read only, newest edited first). The first few show as 🔗 columns after your own columns; the rest fold
+   under the table, and Pin turns one into a column of its own. Online there is no vault, so it just says so. */
+const VHITS = {}, VASK = {};
+function vaultDefs(m){ if(!m?.tpl) return []; return parseMd(m.text||'').props.filter(p=>Array.isArray(p.v) ? p.v.length : String(p.v??'').trim()!=='').map(p=>({k:p.k, v:Array.isArray(p.v) ? p.v[0] : String(p.v)})); }
+const vaultQ = m => JSON.stringify(vaultDefs(m));
+function vaultHits(m){ const q = vaultQ(m), h = VHITS[m.key]; if(!IN_BRIDGE || q==='[]') return null;
+  if((!h || h.q!==q) && VASK[m.key]!==q){ VASK[m.key] = q;
+    fetch('/api/vault/find?limit=500&where='+encodeURIComponent(q)).then(r=>r.json()).then(j=>{ VHITS[m.key] = {q, at:Date.now(), total:j.total||0, notes:j.notes||[], err:j.ok===false ? (j.error||'error') : ''}; })
+      .catch(e=>{ VHITS[m.key] = {q, at:Date.now(), total:0, notes:[], err:String(e?.message||e)}; }).finally(()=>{ delete VASK[m.key]; if(mdSel===m.key) try{ renderFiles(); }catch(_){} }); }
+  return h && h.q===q ? h : null; }
+const vNoteVal = (n, k) => { const ks = Object.keys(n.props||{}), kk = ks.find(x=>keyNorm(x)===keyNorm(k)); if(kk==null) return ''; const v = n.props[kk]; return Array.isArray(v) ? v.join(', ') : String(v??''); };
+function vaultSplit(m){ const h = vaultHits(m); if(!h) return {h:null, cols:[], more:[]};
+  const pinned = new Set((m.inst||[]).flatMap(c=>[c.vpath, c.link, c.name+'.md'].filter(Boolean).map(x=>lc(x))));  // a note already in the table (same name) isn't listed twice
+  const free = h.notes.filter(n=>!pinned.has(lc(n.path)) && !pinned.has(lc(n.name+'.md'))), N = m.vaultN || 8;
+  return {h, cols:free.slice(0,N), more:free.slice(N)}; }
+function vaultMoreHTML(m, pr){ if(!m?.tpl) return ''; const defs = vaultDefs(m);
+  const dtxt = defs.map(d=>`${esc(d.k)} = ${esc(d.v)}`).join(' · ');
+  if(!defs.length) return `<p class="hintx vaulthint">Fill in a property on the template (in the Edit view, e.g. type: TRC) and it becomes a ★ defining property: the Bridge app then lists every vault note that matches.</p>`;
+  if(!IN_BRIDGE) return `<p class="hintx vaulthint">★ Defining: ${dtxt}. Vault search works in the Bridge app.</p>`;
+  const {h, cols, more} = vaultSplit(m);
+  if(!h) return `<p class="hintx vaulthint">★ Defining: ${dtxt}. Searching the vault…</p>`;
+  if(h.err) return `<p class="hintx vaulthint">★ Defining: ${dtxt}. The vault search didn't work: ${esc(h.err)}</p>`;
+  const keys = pr.props.map(p=>p.k).filter(k=>!defs.some(d=>keyNorm(d.k)===keyNorm(k))), show = n => keys.map(k=>[k, vNoteVal(n,k)]).filter(([,v])=>v).slice(0,2);
+  return `<div class="vaultbar hintx">★ Defining: ${dtxt} · ${h.total} note${h.total===1?'':'s'} in the vault${h.total>h.notes.length?` (showing the newest ${h.notes.length})`:''} · <label>Columns <select class="select mini" id="vaultN">${[0,3,5,8,10].map(n=>`<option value="${n}" ${n===(m.vaultN??8)?'selected':''}>${n}</option>`).join('')}</select></label> <button class="btn small" type="button" id="vaultRe" title="Search the vault again">↻</button></div>
+    ${more.length ? `<details class="vaultmore"${VMORE_OPEN.has(m.key)?' open':''} data-vmore="${esc(m.key)}"><summary>More notes (${more.length})</summary><div class="vlist">${more.map(n=>`<div class="vrow"><span class="nm" title="${esc(n.path)}">🔗 ${esc(n.name)}</span><small>${show(n).map(([k,v])=>`${esc(k)}: ${esc(v)}`).join(' · ')}</small><button class="btn small" type="button" data-vpin="${esc(n.path)}" title="Make it a column of its own">Pin</button></div>`).join('')}</div></details>` : ''}`; }
+const VMORE_OPEN = new Set();
+async function vaultPin(path){ const m = MDS.find(x=>x.key===mdSel), n = VHITS[m?.key]?.notes?.find(x=>x.path===path); if(!m || !n) return;
+  const props = parseMd($('mdText').value).props, byN = new Map(props.map(p=>[keyNorm(p.k), p.k])), vals = {};
+  Object.keys(n.props||{}).forEach(k=>{ const v = vNoteVal(n, k); if(v!=='') vals[byN.get(keyNorm(k)) || k] = v; });
+  const inst = clone(m.inst||[]); inst.push({id:'i'+Date.now().toString(36), name:n.name, vals, link:n.name+'.md', vpath:n.path, linkAt:new Date().toISOString().slice(0,10)});
+  await saveMd({...m, inst}); filesKeep(); status(`Pinned “${n.name}” as a column.`); }
 function propsTableHTML(pr, m = MDS.find(x=>x.key===mdSel)){
-  const T = Object.fromEntries(CTYPES), inst = m?.inst || [];
+  const T = Object.fromEntries(CTYPES), inst = m?.inst || [], VS = m?.tpl ? vaultSplit(m) : {cols:[]}, vcols = VS.cols, defK = new Set(vaultDefs(m).map(d=>keyNorm(d.k)));
   const sw = `<div class="mdviews ptsw" role="tablist" aria-label="Properties view"><button type="button" role="tab" data-ptview="table" aria-selected="${ptView!=='list'}" title="One row per property, one column per item">Table</button><button type="button" role="tab" data-ptview="list" aria-selected="${ptView==='list'}" title="One row per item, grouped like a tree">List</button></div>`;
   if(ptView==='list' && m) return sw + listViewHTML(pr, m);
-  return sw + `<div class="ptwrap" id="mdProps"><table class="ptab" style="min-width:${400 + 150*(inst.length+(m?.tpl?0:1))}px"><colgroup><col class="ck"><col class="ct">${m?.tpl?'':'<col class="cv">'}${inst.map(()=>'<col class="cv">').join('')}<col class="cx"></colgroup>
-    <thead><tr><th>Property</th><th>Type</th>${m?.tpl ? '' : '<th>' + (ptEditHead==='s' ? `<span class="ih"><input data-sn value="${esc(m?.name||'')}" aria-label="Note name"></span>` : (m?.tpl ? `<span class="ih" title="The template: every note of this kind has these properties. Leave it empty; a value here is used where a note leaves that property empty."><span class="hn">Template</span><button class="pe" type="button" data-ihe="s" title="Rename this file">✎</button></span>` : `<span class="ih" title="The note itself (the sample)"><span class="hn">${esc(m?.name||'Sample')}</span><button class="pe" type="button" data-ihe="s" title="Rename the note">✎</button></span>`)) + '</th>'}${inst.map((c,i)=>`<th>${ptEditHead===i ? `<span class="ih"><input data-in="${i}" value="${esc(c.name)}" aria-label="Column title"></span>` : `<span class="ih">${c.link ? `<span class="lk" title="Linked to the note ${esc(c.link)}">🔗</span>` : ''}<span class="hn">${esc(c.name)}</span><button class="pe" type="button" data-ihe="${i}" title="See what made this column, its linked note, and rename it">✎</button><button class="px" type="button" data-inx="${i}" title="Remove this column">✕</button></span>`}</th>`).join('')}<th></th></tr></thead><tbody>
-    ${pr.props.map((p,i)=>`<tr data-pr="${i}" data-k="${esc(p.k)}"><td class="k"><span class="kw"><input data-pc="k" value="${esc(p.k)}" aria-label="Property name"><button class="pe pedit" type="button" data-pedit="${esc(p.k)}" title="Edit this property: type, description, what it points to">✎</button></span></td><td class="t">${(()=>{ const fo = m?.src?.fields?.[p.k] || {}, g = guessType(m?.tpl ? (inst.find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v), tos = ptrTo(fo);
-      return `<span title="${fo.type?'Set by you':'Worked out from the values'}${fo.note?' · '+esc(fo.note):''}">${esc(T[fo.type||g]||'—')}</span>${tos.map(to=>`<small class="pto" title="Values here match ${esc(to.file==='md:'+m?.key?'this file':srcLabel(to.file))} › ${esc(to.prop)}">→ ${esc(to.file==='md:'+m?.key?'this file':(mdOfSrc(to.file)?.name)||to.file)} › ${esc(to.prop==='__name'?'name':to.prop)}</small>`).join('')}`; })()}</td>${m?.tpl ? '' : `<td><input data-pc="v" value="${esc(showV(p.v))}" aria-label="Sample value of ${esc(p.k)}"></td>`}${inst.map((c,ci)=>`<td class="iv"><input data-pc="iv" data-ii="${ci}" value="${esc(c.vals?.[p.k]??'')}" placeholder="${esc(showV(p.v))}" ${c.vals?.[p.k]!=null && c.vals[p.k]!=='' ? '' : 'title="Empty: showing the Sample value. Type to give this one its own."'} aria-label="${esc(c.name)}: ${esc(p.k)}"></td>`).join('')}<td><button class="px" type="button" data-prx title="Remove this property">✕</button></td></tr>`).join('')}
-    ${ptAdding ? `<tr class="new"><td class="k"><input data-pc="nk" placeholder="property name" aria-label="New property name"></td><td class="t"></td>${m?.tpl ? '' : '<td><input data-pc="nv" placeholder="sample value" aria-label="New property sample value"></td>'}${inst.map(()=>'<td></td>').join('')}<td></td></tr>` : ''}
+  return sw + `<div class="ptwrap" id="mdProps"><table class="ptab" style="min-width:${400 + 150*(inst.length+vcols.length+(m?.tpl?0:1))}px"><colgroup><col class="ck"><col class="ct">${m?.tpl?'':'<col class="cv">'}${inst.map(()=>'<col class="cv">').join('')}${vcols.map(()=>'<col class="cv">').join('')}<col class="cx"></colgroup>
+    <thead><tr><th>Property</th><th>Type</th>${m?.tpl ? '' : '<th>' + (ptEditHead==='s' ? `<span class="ih"><input data-sn value="${esc(m?.name||'')}" aria-label="Note name"></span>` : (m?.tpl ? `<span class="ih" title="The template: every note of this kind has these properties. Leave it empty; a value here is used where a note leaves that property empty."><span class="hn">Template</span><button class="pe" type="button" data-ihe="s" title="Rename this file">✎</button></span>` : `<span class="ih" title="The note itself (the sample)"><span class="hn">${esc(m?.name||'Sample')}</span><button class="pe" type="button" data-ihe="s" title="Rename the note">✎</button></span>`)) + '</th>'}${inst.map((c,i)=>`<th>${ptEditHead===i ? `<span class="ih"><input data-in="${i}" value="${esc(c.name)}" aria-label="Column title"></span>` : `<span class="ih">${c.link ? `<span class="lk" title="Linked to the note ${esc(c.link)}">🔗</span>` : ''}<span class="hn">${esc(c.name)}</span><button class="pe" type="button" data-ihe="${i}" title="See what made this column, its linked note, and rename it">✎</button><button class="px" type="button" data-inx="${i}" title="Remove this column">✕</button></span>`}</th>`).join('')}${vcols.map(n=>`<th class="vh"><span class="ih" title="From the vault: ${esc(n.path)} (read only)"><span class="lk">🔗</span><span class="hn">${esc(n.name)}</span><button class="pe" type="button" data-vpin="${esc(n.path)}" title="Pin it: make it a column of its own">📌</button></span></th>`).join('')}<th></th></tr></thead><tbody>
+    ${pr.props.map((p,i)=>`<tr data-pr="${i}" data-k="${esc(p.k)}"><td class="k"><span class="kw">${defK.has(keyNorm(p.k)) ? '<span class="vstar" title="Defining property: filled in on the template, so vault notes with this value belong to this file">★</span>' : ''}<input data-pc="k" value="${esc(p.k)}" aria-label="Property name"><button class="pe pedit" type="button" data-pedit="${esc(p.k)}" title="Edit this property: type, description, what it points to">✎</button></span></td><td class="t">${(()=>{ const fo = m?.src?.fields?.[p.k] || {}, g = guessType(m?.tpl ? (inst.find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v), tos = ptrTo(fo);
+      return `<span title="${fo.type?'Set by you':'Worked out from the values'}${fo.note?' · '+esc(fo.note):''}">${esc(T[fo.type||g]||'—')}</span>${tos.map(to=>`<small class="pto" title="Values here match ${esc(to.file==='md:'+m?.key?'this file':srcLabel(to.file))} › ${esc(to.prop)}">→ ${esc(to.file==='md:'+m?.key?'this file':(mdOfSrc(to.file)?.name)||to.file)} › ${esc(to.prop==='__name'?'name':to.prop)}</small>`).join('')}`; })()}</td>${m?.tpl ? '' : `<td><input data-pc="v" value="${esc(showV(p.v))}" aria-label="Sample value of ${esc(p.k)}"></td>`}${inst.map((c,ci)=>`<td class="iv"><input data-pc="iv" data-ii="${ci}" value="${esc(c.vals?.[p.k]??'')}" placeholder="${esc(showV(p.v))}" ${c.vals?.[p.k]!=null && c.vals[p.k]!=='' ? '' : 'title="Empty: showing the Sample value. Type to give this one its own."'} aria-label="${esc(c.name)}: ${esc(p.k)}"></td>`).join('')}${vcols.map(n=>`<td class="vv" title="${esc(n.name)} (from the vault, read only)">${esc(vNoteVal(n, p.k))}</td>`).join('')}<td><button class="px" type="button" data-prx title="Remove this property">✕</button></td></tr>`).join('')}
+    ${ptAdding ? `<tr class="new"><td class="k"><input data-pc="nk" placeholder="property name" aria-label="New property name"></td><td class="t"></td>${m?.tpl ? '' : '<td><input data-pc="nv" placeholder="sample value" aria-label="New property sample value"></td>'}${inst.map(()=>'<td></td>').join('')}${vcols.map(()=>'<td></td>').join('')}<td></td></tr>` : ''}
     </tbody></table></div>
-    <div class="ptbtns"><button class="btn small" type="button" id="ptAdd">＋ Add property</button><button class="btn small" type="button" id="ptGen" title="Add a column: give it a title and paste text to fill it">Generate…</button><button class="btn small" type="button" id="ptLink" title="Pick one or more notes (.md, e.g. a few TRCs). Each becomes a linked column, filled from its properties">🔗 Import notes…</button>${m && !m.tpl ? `<button class="btn small" type="button" id="ptTpl" title="Make this file a template for its kind of note: its values move into a column of their own, the template keeps only the property names, and each column is one real note">Make it a template</button>` : ''}<button class="btn small" type="button" id="ptFill" title="Fill every empty cell in the columns, worked out from the sample and the column's title"${inst.length?'':' disabled'}>Fill</button></div>`;
+    <div class="ptbtns"><button class="btn small" type="button" id="ptAdd">＋ Add property</button><button class="btn small" type="button" id="ptGen" title="Add a column: give it a title and paste text to fill it">Generate…</button><button class="btn small" type="button" id="ptLink" title="Pick one or more notes (.md, e.g. a few TRCs). Each becomes a linked column, filled from its properties">🔗 Import notes…</button>${m && !m.tpl ? `<button class="btn small" type="button" id="ptTpl" title="Make this file a template for its kind of note: its values move into a column of their own, the template keeps only the property names, and each column is one real note">Make it a template</button>` : ''}<button class="btn small" type="button" id="ptFill" title="Fill every empty cell in the columns, worked out from the sample and the column's title"${inst.length?'':' disabled'}>Fill</button></div>${vaultMoreHTML(m, pr)}`;
 }
 /* List view of the properties table: one row per item (the Sample + every copy column), chosen properties as
    columns, rows grouped by up to two properties (PM notes: Project, then Parent). The group columns come first
@@ -6664,6 +6831,7 @@ $('colRefill').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key
 async function colClose(){ const m = MDS.find(x=>x.key===mdSel), name = $('colName').value.trim(); $('colDlg').close();
   if(m?.inst?.[colI] && name && name!==m.inst[colI].name){ const inst = clone(m.inst); inst[colI].name = name; await saveMd({...m, inst}); filesKeep(); status(`Renamed the column to “${name}”.`); } }
 $('colDone').addEventListener('click', colClose);
+$('rowOk').addEventListener('click', rowSave); $('rowCancel').addEventListener('click', ()=>{ $('rowDlg').close(); cwEditing = null; });
 /* Linked columns: a column can be one real note. Importing reads the note's properties into the column and keeps
    its file name (c.link) so the table shows 🔗 before the title. Several notes can be imported at once. */
 function colLinkShow(c){ $('colLink').textContent = c?.link ? `🔗 Linked note: ${c.link}${c.linkAt ? ' · imported '+c.linkAt : ''}` : 'Not linked to a note. Import picks one and fills this column from it.';
@@ -6691,6 +6859,8 @@ $('colUnlink').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key
 $('colDlg').addEventListener('cancel', e=>{ e.preventDefault(); colClose(); });
 $('colName').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); colClose(); } });
 $('genCancel').addEventListener('click', ()=>$('genDlg').close());
+$('filesPane').addEventListener('toggle', e=>{ const d = e.target.closest?.('[data-vmore]'); if(d){ if(d.open) VMORE_OPEN.add(d.dataset.vmore); else VMORE_OPEN.delete(d.dataset.vmore); } }, true);
+$('filesPane').addEventListener('change', async e=>{ if(e.target.id!=='vaultN') return; const m = MDS.find(x=>x.key===mdSel); if(m){ await saveMd({...m, vaultN:+e.target.value}); filesKeep(); } });
 $('genOk').addEventListener('click', async ()=>{
   const m = MDS.find(x=>x.key===mdSel); if(!m) return; const {vals, extra} = genRead(), inst = clone(m.inst||[]);
   let name = $('genTitle').value.trim();
@@ -7118,6 +7288,8 @@ $('filesPane').addEventListener('click', async e=>{
     const own = m.name, kind = m.name; $('mdText').value = blankFront(txt);
     await saveMd({...m, tpl:true, name:kind.trim()||m.name, text:blankFront(txt), inst:[{id:'i'+Date.now().toString(36), name:own.trim()||m.name, vals}, ...clone(m.inst||[])]});
     filesKeep?.(); status(`“${m.name}” is a template now. Its values moved into the first column, “${own}”. Use ✎ to rename the file for what it is (TRC, POA…) and the column for the note it is.`); return; }
+  { const vp = t.closest('[data-vpin]'); if(vp){ vaultPin(vp.dataset.vpin); return; } }
+  if(t.id==='vaultRe' && m){ delete VHITS[m.key]; renderFiles(); return; }
   if(t.id==='ptLink' && m){ linkMode = 'new'; $('linkFile').multiple = true; $('linkFile').click(); return; }
   if(t.id==='ptGen' && m){ $('genTitle').value = ''; $('genText').value = ''; $('genNew').checked = false; genPreview(); $('genDlg').showModal(); $('genTitle').focus(); return; }
   if(t.id==='ptFill' && m){ const props = parseMd($('mdText').value).props; let n = 0;
