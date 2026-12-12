@@ -1863,6 +1863,7 @@ function autoMark(){ const sb = $('saveBtn'); if(sb) sb.classList.toggle('unsave
 function autoSoon(){ autoMark(); if(!autoOn || autoHold || !openName || !saved[openName]) return; clearTimeout(autoT);
   autoT = setTimeout(async()=>{ if(!autoOn || autoHold || !openName || !widgets.length) return; const now = snapNow(); if(now===autoBase) return;
     if(document.activeElement?.isContentEditable) { autoSoon(); return; }   // wait until typing in a bit is finished
+    if(liveOn) { autoSoon(); return; }   // the live view is open: save the design once it closes, never its filled copies
     await doSave(openName, true); }, 1500); }
 function autoBtnState(){ const b = $('autoBtn'); if(!b) return; b.setAttribute('aria-pressed', autoOn); b.title = autoOn ? 'Autosave: on. Changes to a named dashboard save themselves a moment after you stop. Click to turn it off.' : 'Autosave: off. Click to turn it on.'; }
 /* A draft of what's on screen is kept in this browser, so a reload (for example when a new version of
@@ -3532,13 +3533,20 @@ const liveDone = r => /^(done|complete|completed|cancelled|true|yes|x)$/i.test(S
 function liveFill(b){
   const cs = cablesOf(b).map(c=>({...c, rows:c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from)})).filter(c=>c.rows?.length); if(!cs.length) return false;
   const isB = v => /^(true|false|yes|no)$/i.test(String(v??'').trim());   // a yes/no property picks the rows that say yes
-  const valsOf = c => { const raw = c.rows.map(r=>c.what ? r.get(c.what) : r.name), bool = c.what && raw.some(v=>String(v).trim()) && raw.every(v=>!String(v).trim() || isB(v));
+  const valsOf = c => { if(c.what==='#done') return [String(c.rows.filter(liveDone).length)]; if(c.what==='#count') return [String(c.rows.length)];
+    const raw = c.rows.map(r=>c.what ? r.get(c.what) : r.name), bool = c.what && raw.some(v=>String(v).trim()) && raw.every(v=>!String(v).trim() || isB(v));
     return (bool ? c.rows.filter((r,k)=>/^(true|yes)$/i.test(String(raw[k]).trim())).map(r=>r.name) : raw).map(v=>String(v??'').trim()).filter(Boolean).map(v=>/\[\[/.test(v)?lvShow(v):liveDate(v)); };
   const n0 = Array.isArray(b.items) ? b.items.length : 0;
   const all = cs.flatMap(valsOf), first = all[0] ?? '', main = cs[0];
-  const lines = all.length===1 ? liveSplit(first).filter(Boolean) : all;
+  const lines = all.length===1 || main.rows.length===1 ? all.flatMap(liveSplit).map(x=>x.trim()).filter(Boolean) : all;   // one note's list properties: one line per entry
   const tasky = b.source?.type==='tasks' || (/^(title|name)$/i.test(main.what||'') && main.rows.some(r=>r.get('pm-task') || r.get('status')));
   const sub = x => typeof x==='string' ? cableToks(x, b) : x, worded = arr => Array.isArray(arr) && arr.some(x=>hasTok(x));
+  /* a design line or tile with {prop} words repeats once per row, each filled from its own row (the design's lines take turns as patterns) */
+  if(['tiles','list','names','dropdown'].includes(b.kind) && Array.isArray(b.items) && main.rows.length>1 && b.items.some(rowTokIn)){
+    const tpl = b.items.filter(rowTokIn);
+    b.items = main.rows.map((r,k)=>{ const t = tpl[k % tpl.length]; return typeof t==='string' ? rowFill(t, r) : Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? rowFill(v, r) : v])); });
+    if(n0 && b.items.length>n0) b.items = b.items.slice(0, n0); return true; }
+  if(b.kind==='tiles' && Array.isArray(b.items) && b.items.some(rowTokIn)){ b.items = b.items.map(t=>Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? sub(v) : v]))); return true; }
   if(['heading','text','textbox'].includes(b.kind) && hasTok(b.text)){ b.text = sub(b.text); return true; }
   if(['chips','list','dropdown','search','names'].includes(b.kind) && worded(b.items)){ b.items = b.items.map(sub); if(hasTok(b.text)) b.text = sub(b.text); return true; }
   if(b.kind==='icon' && b.status && hasTok(b.status.text)){ b.status.text = sub(b.status.text); return true; }
@@ -3702,9 +3710,9 @@ function tokValue(t){
 }
 const tokShowVal = () => liveOn || $('app').classList.contains('preview');
 function tokSpan(raw, name, b){ const t = tokFind(name), sp = document.createElement('span'); sp.contentEditable = 'false'; sp.dataset.tok = raw;
-  const c = !t && b ? cableOf(b, name) : null;
-  if(c){ const v = cableVal(c); if(tokShowVal()){ sp.className = 'dtok val'; sp.textContent = v || raw; sp.title = `{${name}} from this block's cable`; }
-    else { sp.className = 'dtok cab'; sp.textContent = name; sp.title = `This block's cable: ${srcLabel(c.from)}${c.row?' · '+c.row:''} › ${c.what} = ${v || '(empty)'}`; } return sp; }
+  const c = !t && b ? cableOf(b, name) : null, xv = !t && !c && b ? cabTokVal(b, name) : null;
+  if(c || xv!=null){ const v = c ? cableVal(c) : xv; if(tokShowVal()){ sp.className = 'dtok val'; sp.textContent = v || raw; sp.title = `{${name}} from this block's cable`; }
+    else { sp.className = 'dtok cab'; sp.textContent = name; sp.title = c ? `This block's cable: ${srcLabel(c.from)}${c.row?' · '+c.row:''} › ${c.what} = ${v || '(empty)'}` : `{${name}} from this block's cable = ${v || '(empty)'}`; } return sp; }
   if(t && tokShowVal()){ sp.className = 'dtok val'; sp.textContent = tokValue(t); sp.title = `{${t.name}}`; }
   else { sp.className = 'dtok' + (t ? '' : ' bad'); sp.textContent = t ? t.name : name; sp.title = t ? `${srcLabel(t.from)} › ${t.what} = ${tokValue(t) || '(empty)'}` : `No token called “${name}” yet. Make it in Connections › Tokens.`; }
   return sp; }
@@ -3715,7 +3723,20 @@ const hasTok = x => typeof x==='string' && /\{[a-z0-9_.-]+\}/i.test(x);
 function cableOf(b, name){ return cablesOf(b).find(c=>c.what && String(c.what).toLowerCase()===String(name).toLowerCase()) || null; }
 function cableVal(c){ const rows = c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); let v = rows?.[0] ? String(rows[0].get(c.what) ?? '').trim() : '';
   if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; }
-const cableToks = (s, b) => String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const c = cableOf(b, n); return c ? (cableVal(c) || m) : m; });
+/* {name} = the row's name, {count} = how many rows the block's first cable reads, {done} = how many of them are done */
+const CAB_EXTRA = /^(name|count|done|check)$/i;
+function cabRows(b){ const c = cablesOf(b)[0]; if(!c) return null; return c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); }
+function cabExtra(b, n){ const rows = cabRows(b); if(!rows) return ''; n = n.toLowerCase();
+  if(n==='count') return String(rows.length); if(n==='done') return String(rows.filter(liveDone).length);
+  if(n==='check') return rows[0] ? (liveDone(rows[0]) ? '☑' : '☐') : ''; return rows[0]?.name || ''; }
+const cabTokVal = (b, n) => { const c = cableOf(b, n); if(c) return cableVal(c); if(CAB_EXTRA.test(n) && cablesOf(b).length) return cabExtra(b, n); return null; };
+const cableToks = (s, b) => String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const v = cabTokVal(b, n); return v==null ? m : (v || m); });
+/* one design line or tile filled from one row: {prop} reads that row, {name} its name, {check} ☐/☑; a "·" left dangling by an empty value goes */
+function rowFill(s, r){ return String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const k = n.toLowerCase();
+    if(k==='name') return r.name; if(k==='check') return liveDone(r) ? '☑' : '☐';
+    let v = String(r.get(n) ?? '').trim(); if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; })
+  .replace(/(\s*·\s*)+$/,'').replace(/^(\s*·\s*)+/,'').replace(/(\s*·\s*){2,}/g,' · '); }
+const rowTokIn = x => typeof x==='string' ? [...x.matchAll(DTOK)].some(m=>!tokFind(m[1])) : !!x && typeof x==='object' && Object.values(x).some(v=>typeof v==='string' && rowTokIn(v));
 function blockOfEl(el){ const tw = el.closest('.tokwords'); if(tw) return widgets[+tw.dataset.ww]?.blocks[+tw.dataset.wb] || null;
   const bl = el.closest('.blk[data-b]'), w = bl?.closest('.w[data-i]'); return w ? widgets[+w.dataset.i]?.blocks[+bl.dataset.b] || null : null; }
 function paintToks(root){
@@ -5028,7 +5049,8 @@ $('saveAsBtn').addEventListener('click',()=>{
   askName('saveas');
 });
 async function doSave(name, auto){
-  const doc = {name, version:5, grid:8, rows:8, exactH:true, theme, ...(workOn?{workOn}:{}), kind:layoutKind, lastSize:forcedSize, project:(saved[name]?.project && projOf(saved[name].project) ? saved[name].project : curProject), sizes:SIZES, widgets:widgets.map(w=>({preset:w.preset,name:w.name,span:w.span,h:w.h||null,x:w.x??null,y:w.y??null,r:w.r||null,style:w.style,note:w.note||null,...(w.stick?{stick:w.stick}:{}),...(w.sp?{sp:w.sp}:{}),...(w.tabs?.length?{tabs:[...w.tabs]}:{}),...(w.tabLook?{tabLook:w.tabLook}:{}), ...(w.tabPos?{tabPos:w.tabPos}:{}), ...(w.inner?{inner:w.inner}:{}), ...(w.scroll?{scroll:true}:{}),...(w.orn?{orn:{...w.orn}}:{}),blocks:clone(w.blocks)})), updatedAt:new Date().toISOString()};
+  const designW = () => liveOn && liveStash ? liveStash.widgets : widgets;   // never the live view's filled copies
+  const doc = {name, version:5, grid:8, rows:8, exactH:true, theme, ...(workOn?{workOn}:{}), kind:layoutKind, lastSize:forcedSize, project:(saved[name]?.project && projOf(saved[name].project) ? saved[name].project : curProject), sizes:SIZES, widgets:designW().map(w=>({preset:w.preset,name:w.name,span:w.span,h:w.h||null,x:w.x??null,y:w.y??null,r:w.r||null,style:w.style,note:w.note||null,...(w.stick?{stick:w.stick}:{}),...(w.sp?{sp:w.sp}:{}),...(w.tabs?.length?{tabs:[...w.tabs]}:{}),...(w.tabLook?{tabLook:w.tabLook}:{}), ...(w.tabPos?{tabPos:w.tabPos}:{}), ...(w.inner?{inner:w.inner}:{}), ...(w.scroll?{scroll:true}:{}),...(w.orn?{orn:{...w.orn}}:{}),blocks:clone(w.blocks)})), updatedAt:new Date().toISOString()};
   if(saved[name]?.starred) doc.starred = true;
   { const m = saved[name] || nextMeta || {}; ['page','fi','fkind'].forEach(k=>{ if(m[k]!=null && m[k]!=='') doc[k] = m[k]; }); nextMeta = null; }
   saved[name]=doc; openName=name; loadedExample=false; shownAt = doc.updatedAt; autoHold = false; renderPicker();

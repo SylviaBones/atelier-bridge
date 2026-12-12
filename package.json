@@ -1,6 +1,6 @@
 {
   "name": "atelier-bridge",
-  "version": "0.4.5",
+  "version": "0.4.6",
   "private": true,
   "type": "module",
   "description": "Atelier Bridge: the desktop hub of Atelier. Main menu, Dashboard Creator, and the link between the phone app, the Obsidian plugin and the vault.",
