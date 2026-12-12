@@ -2271,6 +2271,8 @@ const THEMES = {
 };
 let theme = 'atelier';
 const BUILTIN_THEMES = Object.keys(THEMES);
+// built-in themes can be edited in place; the edit is saved under the same key and Reset puts the original back
+const BUILTIN_ORIG = JSON.parse(JSON.stringify(THEMES));
 // the colours a theme sets, with plain names for the workshop
 const THEME_VARS = [['--canvas','Background'],['--hull','Sections'],['--panel','Cards and tiles'],['--line','Lines and borders'],['--gold','Accent'],['--gold-dim','Accent, soft'],['--violet','Second accent'],['--violet-deep','Second accent, deep'],['--head','Headings'],['--text','Text'],['--muted','Quiet text'],['--green','Good / done']];
 const themeBase = () => { const cs = getComputedStyle(document.documentElement), o = {}; THEME_VARS.forEach(([k])=>{ o[k] = (cs.getPropertyValue(k)||'').trim() || (k==='--canvas'?'#0b0a12':'#888888'); }); return o; };
@@ -2278,18 +2280,18 @@ const themeVals = key => ({...themeBase(), ...((THEMES[key]||THEMES.atelier).v)}
 // custom themes are shared by every layout: db collection "themes" (browser storage when there's no db)
 let themesCol = null;
 function setCustomThemes(list){
-  Object.keys(THEMES).forEach(k=>{ if(!BUILTIN_THEMES.includes(k)) delete THEMES[k]; });
-  list.forEach(t=>{ if(t && t.key && t.label && t.v) THEMES[t.key] = {label:t.label, v:t.v, custom:true}; });
+  Object.keys(THEMES).forEach(k=>{ if(!BUILTIN_THEMES.includes(k)) delete THEMES[k]; else THEMES[k] = JSON.parse(JSON.stringify(BUILTIN_ORIG[k])); });
+  list.forEach(t=>{ if(t && t.key && t.label && t.v) THEMES[t.key] = BUILTIN_THEMES.includes(t.key) ? {label:t.label, v:t.v, edited:true} : {label:t.label, v:t.v, custom:true}; });
   applyTheme(); renderPanel(); try{ renderSizebar(); }catch(_){} if($('themeDlg')?.open) renderThemeWS();
 }
-const customList = () => Object.entries(THEMES).filter(([,t])=>t.custom).map(([key,t])=>({key, label:t.label, v:t.v}));
+const customList = () => Object.entries(THEMES).filter(([,t])=>t.custom || t.edited).map(([key,t])=>({key, label:t.label, v:t.v}));
 function localThemes(){ try{ return JSON.parse(localStorage.getItem('atelier-themes')||'[]')||[]; }catch(_){ return []; } }
 async function saveCustomTheme(t){
-  THEMES[t.key] = {label:t.label, v:t.v, custom:true};
+  THEMES[t.key] = BUILTIN_THEMES.includes(t.key) ? {label:t.label, v:t.v, edited:true} : {label:t.label, v:t.v, custom:true};
   try{ if(themesCol) await themesCol.doc(t.key).set({key:t.key, label:t.label, v:t.v}); else localStorage.setItem('atelier-themes', JSON.stringify(customList())); }catch(_){ status("Couldn't save the theme."); }
 }
 async function deleteCustomTheme(key){
-  delete THEMES[key];
+  if(BUILTIN_THEMES.includes(key)) THEMES[key] = JSON.parse(JSON.stringify(BUILTIN_ORIG[key])); else delete THEMES[key];
   try{ if(themesCol) await themesCol.doc(key).delete(); else localStorage.setItem('atelier-themes', JSON.stringify(customList())); }catch(_){}
 }
 /* ---------- Uploaded fonts and pictures: files live in the artifact's asset store, their names in db "fonts" ---------- */
@@ -4494,8 +4496,8 @@ $('connRows').addEventListener('change', e=>{
 let twKey = null, twDraft = null;
 const hex6 = v => { v = String(v||'').trim(); if(/^#[0-9a-f]{6}$/i.test(v)) return v.toLowerCase(); if(/^#[0-9a-f]{3}$/i.test(v)) return '#'+[...v.slice(1)].map(c=>c+c).join('').toLowerCase(); return null; };
 const themeSlug = label => 'c-' + (String(label).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'theme');
-// picking a theme: your own themes open ready to edit; built-in ones are read-only (Duplicate to change them)
-function twPick(k){ twKey = k; const t = THEMES[k]; twDraft = t?.custom ? {key:k, label:t.label, v:{...themeVals(k)}} : null; }
+// picking a theme opens it ready to edit, built-in ones too (Reset puts a built-in back the way it came)
+function twPick(k){ twKey = k; const t = THEMES[k]; twDraft = t ? {key:k, label:t.label, v:{...themeVals(k)}} : null; }
 let twFontsOpen = false;
 function openThemeWS(mode){
   if(mode==='new'){ const base = themeVals(THEMES[theme]?theme:'atelier'); twKey = null; twDraft = {label:'My theme', v:{...base}}; }
@@ -4511,7 +4513,7 @@ function renderThemeWS(){
   const builtin = !editing && BUILTIN_THEMES.includes(cur), own = editing && editing.key;
   $('tEdit').innerHTML = `${editing ? `<label class="trow"><span>Name</span><input class="input mini" id="twName" value="${esc(editing.label)}" maxlength="40"></label>` : `<div class="trow"><b>${esc(THEMES[cur].label)}</b></div>`}
     <div class="tbtns twtop">${editing
-      ? `<button class="btn small gold" id="twSave" type="button" title="Save it and use it on this layout">Save theme</button><button class="btn small" id="twCancel" type="button">${own?'Undo changes':'Cancel'}</button>${own?`<button class="btn small" id="twDup" type="button">Duplicate</button><button class="btn small" id="twDel" type="button">Delete</button>`:''}`
+      ? `<button class="btn small gold" id="twSave" type="button" title="Save it and use it on this layout">Save theme</button><button class="btn small" id="twCancel" type="button">${own?'Undo changes':'Cancel'}</button>${own && own!==theme?`<button class="btn small" id="twUse" type="button" title="Put it on this layout as it was saved">Use on this layout</button>`:''}${own?`<button class="btn small" id="twDup" type="button">Duplicate</button>${BUILTIN_THEMES.includes(own) ? (THEMES[own]?.edited?`<button class="btn small" id="twReset" type="button" title="Forget your changes and put this theme back the way it came">Reset to original</button>`:'') : `<button class="btn small" id="twDel" type="button">Delete</button>`}`:''}`
       : `<button class="btn small gold" id="twUse" type="button" ${cur===theme?'disabled':''}>${cur===theme?'In use':'Use on this layout'}</button><button class="btn small" id="twDup" type="button">Duplicate</button>`}</div>
     ${THEME_VARS.map(([k,l])=>{ const h = hex6(vals[k]) || '#888888';
       return `<label class="trow"><span>${l}</span><input class="input mini hexv" data-thex="${k}" value="${h}" ${locked?'disabled':''} aria-label="${l} hex"><input type="color" data-tv="${k}" value="${h}" ${locked?'disabled':''} aria-label="${l}"></label>`; }).join('')}
@@ -4535,7 +4537,7 @@ function renderThemeWS(){
     ${ORNS.length ? `<div class="torn"><span></span>${ORN_TIERS.map(([,l])=>`<span class="ch">${l}</span>`).join('')}${ORN_KINDS.map(([k,l])=>{ const os = ORNS.filter(o=>o.kind===k); if(!os.length) return '';
       return `<span class="kl">${esc(l.split(' / ')[0])}</span>${ORN_TIERS.map(([t,tl])=>`<select class="select mini" data-torn="${ornSlot(k,t)}" ${locked?'disabled':''} aria-label="${esc(l)}, ${tl}"><option value="">None</option>${os.map(o=>`<option value="${o.key}" ${vals[ornSlot(k,t)]===o.key?'selected':''}>${esc(o.name)}</option>`).join('')}</select>`).join('')}`; }).join('')}</div>` : '<p class="hintx" style="margin:0">Upload ornaments in Files › Ornaments, then give each tier one here.</p>'}
 `;
-  $('tNote').textContent = editing ? 'Changes show in the preview. Save to keep them; your themes are shared by every layout.' : 'Built-in themes stay as they are. Duplicate one to change its colours, fonts, picture or ornaments.';
+  $('tNote').textContent = editing ? (BUILTIN_THEMES.includes(editing.key) ? 'Changes show in the preview. Save to keep them on this theme for every layout; Reset to original undoes them.' : 'Changes show in the preview. Save to keep them; your themes are shared by every layout.') : 'Pick a theme to edit it.';
   $('twFontFold')?.addEventListener('toggle', e=>{ twFontsOpen = e.target.open; });
   paintThemePreview(vals);
 }
@@ -4609,6 +4611,7 @@ $('tEdit').addEventListener('click', async e=>{
     twPick(key); theme = key; applyTheme(); render(); renderThemeWS();
     status(`Saved the theme “${label}” and put it on this layout. Save the layout to keep that choice.`);
   }
+  if(id==='twReset'){ const k = twKey; await deleteCustomTheme(k); twPick(k); applyTheme(); render(); renderThemeWS(); status(`Put “${THEMES[k].label}” back the way it came.`); }
   if(id==='twDel'){ const k = twKey, label = THEMES[k].label; await deleteCustomTheme(k); if(theme===k) theme = 'atelier'; twPick(theme); applyTheme(); render(); renderThemeWS(); status(`Deleted the theme “${label}”. Layouts that used it show Atelier colours.`); }
 });
 $('tClose').addEventListener('click', ()=>$('themeDlg').close());
