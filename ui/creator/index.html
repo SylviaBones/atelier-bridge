@@ -5849,7 +5849,7 @@ function courseTree(){
   const cs = rowsWhere(isCourseRow), ms = rowsWhere(isModuleRow), ls = rowsWhere(isLessonRow), usedM = new Set();
   const lessonsOf = m => ls.filter(l=>lc(linkName(String(l.v.module||'')))===lc(m.name)).map(l=>({...l, status:cwStatus(l.v.status), progress:cwNum(l.v.progress) ?? (cwStatus(l.v.status)==='done'?100:0), xp:cwNum(l.v.xp)||0}));
   const modOut = m => { const L = lessonsOf(m), st = cwStatus(m.v.status);
-    return {...m, lessons:L, status:st, progress:cwNum(m.v.progress) ?? cwAvg(L.map(l=>l.progress)) ?? (st==='done'?100:0), xp:cwNum(m.v.xp) ?? L.reduce((a,l)=>a+l.xp,0), done:L.filter(l=>l.status==='done').length}; };
+    return {...m, lessons:L, status:st, progress:(L.length ? cwAvg(L.map(l=>l.progress)) : null) ?? cwNum(m.v.progress) ?? (st==='done'?100:0), xp:cwNum(m.v.xp) ?? L.reduce((a,l)=>a+l.xp,0), done:L.filter(l=>l.status==='done').length}; };
   const tree = cs.map(c=>{ const keys = [lc(c.v.idTag), lc(c.name)].filter(Boolean);
     const mods = ms.filter(m=>keys.includes(lc(linkName(String(m.v.course||''))))).map(m=>{ usedM.add(m.id); return modOut(m); });
     const st = cwStatus(c.v.status);
@@ -5858,6 +5858,10 @@ function courseTree(){
   if(loose.length) tree.push({file:null, id:'_loose', name:'Modules without a course', v:{}, modules:loose.map(modOut), status:'', tags:[], progress:null, xp:0, loose:true});
   return tree; }
 const coursesForSkill = s => { const t = lc(skTag(s)); return courseTree().filter(c=>c.tags.some(x=>lc(x)===t)); };
+// after a lesson changes, its module's progress (and status) follow its lessons, written back to the Modules row
+async function cwSyncModule(file, id){ const t = courseTree(); for(const c of t) for(const m of c.modules){ if(!m.lessons.some(l=>l.file===file && l.id===id)) continue;
+  const p = String(m.progress??0), st = m.lessons.every(l=>l.status==='done') ? 'done' : m.lessons.some(l=>l.status!=='todo') ? 'in-progress' : 'todo';
+  if(String(m.v.progress??'')!==p || cwStatus(m.v.status)!==st) await saveRowVals(m.file, m.id, {progress:p, status:st}); return; } }
 // change one row's properties in its Files note
 async function saveRowVals(file, id, patch, name){ const m = MDS.find(x=>x.key===file); if(!m) return; const inst = clone(m.inst||[]), c = inst.find(x=>x.id===id); if(!c) return;
   c.vals = {...(c.vals||{})}; Object.entries(patch).forEach(([k,v])=>{ if(v==null) delete c.vals[k]; else c.vals[k] = String(v); }); if(name) c.name = name; await saveMd({...m, inst}); }
@@ -6073,19 +6077,19 @@ function openRowDlg(file, id){ const m = MDS.find(x=>x.key===file), c = m?.inst?
     return `<label class="trow"><span>${esc(k)}</span>${isSt ? `<select class="select mini" data-rowk="status">${[...new Set([...CW_COLS.map(x=>x[0]), cwStatus(v)])].map(s=>`<option value="${esc(s)}" ${s===cwStatus(v)?'selected':''}>${esc(cwStatusLabel(s))}</option>`).join('')}</select>` : `<input class="input mini" data-rowk="${esc(k)}" value="${esc(v)}">`}</label>`; }).join('');
   try{ $('rowDlg').showModal(); }catch(_){ $('rowDlg').setAttribute('open',''); } }
 async function rowSave(){ if(!cwEditing) return; const patch = {}; $('rowFields').querySelectorAll('[data-rowk]').forEach(i=>{ patch[i.dataset.rowk] = i.value.trim()==='' ? null : i.value.trim(); });
-  const nm = $('rowName').value.trim(); await saveRowVals(cwEditing.file, cwEditing.id, patch, nm||null); $('rowDlg').close(); cwEditing = null; render(); status('Saved to Files.'); }
+  const nm = $('rowName').value.trim(); await saveRowVals(cwEditing.file, cwEditing.id, patch, nm||null); await cwSyncModule(cwEditing.file, cwEditing.id); $('rowDlg').close(); cwEditing = null; render(); status('Saved to Files.'); }
 $('canvas').addEventListener('click', e=>{
   const f = e.target.closest('.blk [data-cwfold]'); if(f){ e.stopPropagation(); const k = f.dataset.cwfold; if(cwShut.has(k)) cwShut.delete(k); else cwShut.add(k); render(); return; }
   if(!$('app').classList.contains('preview')) return;
   const r = e.target.closest('.blk [data-crow]'); if(!r) return; const [file, id] = r.dataset.crow.split('|');
   if(e.target.closest('[data-cwtick]')){ const m = MDS.find(x=>x.key===file), c = m?.inst?.find(x=>x.id===id); if(!c) return; const done = cwStatus(c.vals?.status)==='done';
-    saveRowVals(file, id, {status: done ? 'todo' : 'done', progress: done ? '0' : '100'}).then(()=>render()); return; }
+    saveRowVals(file, id, {status: done ? 'todo' : 'done', progress: done ? '0' : '100'}).then(()=>cwSyncModule(file, id)).then(()=>render()); return; }
   openRowDlg(file, id); }, true);
 let cwDragRow = null;
 $('canvas').addEventListener('dragstart', e=>{ const c = e.target.closest?.('.cwcard'); if(!c || !$('app').classList.contains('preview')) return; cwDragRow = c.dataset.crow; e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', cwDragRow); }catch(_){} });
 $('canvas').addEventListener('dragover', e=>{ const col = e.target.closest?.('.cwcol'); if(!col || !cwDragRow) return; e.preventDefault(); document.querySelectorAll('.cwcol.drop').forEach(x=>x!==col && x.classList.remove('drop')); col.classList.add('drop'); });
 $('canvas').addEventListener('drop', e=>{ const col = e.target.closest?.('.cwcol'); if(!col || !cwDragRow) return; e.preventDefault(); const [file, id] = cwDragRow.split('|'), st = col.dataset.cwcol; cwDragRow = null;
-  saveRowVals(file, id, st==='done' ? {status:st, progress:'100'} : {status:st}).then(()=>{ render(); status(`Moved to ${cwStatusLabel(st)}.`); }); });
+  saveRowVals(file, id, st==='done' ? {status:st, progress:'100'} : {status:st}).then(()=>cwSyncModule(file, id)).then(()=>{ render(); status(`Moved to ${cwStatusLabel(st)}.`); }); });
 $('canvas').addEventListener('dragend', ()=>{ cwDragRow = null; document.querySelectorAll('.cwcol.drop').forEach(x=>x.classList.remove('drop')); });
 // the Skill tree block: an indented list, branches or a constellation of the skills
 function skillTreeBlockHTML(b){
