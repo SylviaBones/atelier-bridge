@@ -3557,9 +3557,10 @@ function liveFill(b){
   const tasky = b.source?.type==='tasks' || (/^(title|name)$/i.test(main.what||'') && main.rows.some(r=>r.get('pm-task') || r.get('status')));
   const sub = x => typeof x==='string' ? cableToks(x, b) : x, worded = arr => Array.isArray(arr) && arr.some(x=>hasTok(x));
   /* a design line or tile with {prop} words repeats once per row, each filled from its own row (the design's lines take turns as patterns) */
-  if(['tiles','list','names','dropdown'].includes(b.kind) && Array.isArray(b.items) && main.rows.length>1 && b.items.some(rowTokIn)){
-    const tpl = b.items.filter(rowTokIn);
-    b.items = main.rows.map((r,k)=>{ const t = tpl[k % tpl.length]; return typeof t==='string' ? rowFill(t, r) : Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? rowFill(v, r) : v])); });
+  const tplItems = Array.isArray(b.items) ? b.items.filter(rowTokIn) : [];
+  if(['tiles','list','names','dropdown'].includes(b.kind) && tplItems.length && (main.rows.length>1 || tplItems.length===1)){
+    const tpl = tplItems, blank = x => !String(typeof x==='string' ? x : Object.values(x).filter(v=>typeof v==='string').join('')).replace(/[☐☑·\s]/g,'');
+    b.items = main.rows.map((r,k)=>{ const t = tpl[k % tpl.length]; return typeof t==='string' ? rowFill(t, r) : Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? rowFill(v, r) : v])); }).filter(x=>!blank(x));   // a row with nothing filled in is left out
     if(n0 && b.items.length>n0) b.items = b.items.slice(0, n0); return true; }
   if(b.kind==='tiles' && Array.isArray(b.items) && b.items.some(rowTokIn)){ b.items = b.items.map(t=>Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? sub(v) : v]))); return true; }
   if(['heading','text','textbox'].includes(b.kind) && hasTok(b.text)){ b.text = sub(b.text); return true; }
@@ -3743,12 +3744,12 @@ const CAB_EXTRA = /^(name|count|done|check)$/i;
 function cabRows(b){ const c = cablesOf(b)[0]; if(!c) return null; return c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); }
 function cabExtra(b, n){ const rows = cabRows(b); if(!rows) return ''; n = n.toLowerCase();
   if(n==='count') return String(rows.length); if(n==='done') return String(rows.filter(liveDone).length);
-  if(n==='check') return rows[0] ? (liveDone(rows[0]) ? '☑' : '☐') : ''; return rows[0]?.name || ''; }
+  if(n==='check') return rows[0] ? (liveDone(rows[0]) ? '☑' : '☐') : ''; return String(rows[0]?.get('name') ?? '').trim() || rows[0]?.name || ''; }
 const cabTokVal = (b, n) => { const c = cableOf(b, n); if(c) return cableVal(c); if(CAB_EXTRA.test(n) && cablesOf(b).length) return cabExtra(b, n); return null; };
 const cableToks = (s, b) => String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const v = cabTokVal(b, n); return v==null ? m : (v || m); });
 /* one design line or tile filled from one row: {prop} reads that row, {name} its name, {check} ☐/☑; a "·" left dangling by an empty value goes */
 function rowFill(s, r){ return String(s).replace(DTOK, (m, n) => { if(tokFind(n)) return m; const k = n.toLowerCase();
-    if(k==='name') return r.name; if(k==='check') return liveDone(r) ? '☑' : '☐';
+    if(k==='name') return String(r.get('name') ?? '').trim() || r.name; if(k==='check') return liveDone(r) ? '☑' : '☐';
     let v = String(r.get(n) ?? '').trim(); if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; })
   .replace(/(\s*·\s*)+$/,'').replace(/^(\s*·\s*)+/,'').replace(/(\s*·\s*){2,}/g,' · '); }
 const rowTokIn = x => typeof x==='string' ? [...x.matchAll(DTOK)].some(m=>!tokFind(m[1])) : !!x && typeof x==='object' && Object.values(x).some(v=>typeof v==='string' && rowTokIn(v));
