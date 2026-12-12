@@ -619,6 +619,7 @@ body.quickmove #canvas .blk,body.quickmove #canvas .blk *{cursor:move!important}
 .v-green .chip{background:var(--green-bg);color:var(--green)}
 .v-gold .chip{background:#3a3020;color:var(--gold)}
 .blk.k-list{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-content:center}
+.blk.k-list{justify-content:flex-start}.blk.k-list>.scrollbox{flex:1 1 100%;min-width:0}   /* a scrolling list fills the block's width instead of floating in the middle */
 .blk.k-list.va-top{align-content:flex-start}.blk.k-list.va-bottom{align-content:flex-end}
 .k-list>[data-f],.k-list>.bitrow,.dditems>[data-f],.dditems>.bitrow{flex:0 0 calc(var(--bw,1)*100% - (1 - var(--bw,1))*12px);min-width:0;box-sizing:border-box}
 .psel{outline:2px solid var(--gold);outline-offset:1px;border-radius:3px}
@@ -875,6 +876,7 @@ dialog.pnotes textarea{width:100%;min-height:320px;box-sizing:border-box;resize:
 .ptab.lv td.la{width:auto;text-align:right}.ptab.lv td.la .px{font-size:.74rem;white-space:nowrap}
 .ptab.lv td input::placeholder{color:var(--muted);opacity:.45;font-style:italic}
 .ptab th .ih{display:flex;align-items:center;gap:2px;min-width:0}.ptab th .ih .hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptab th .ih .lk{flex:none;font-size:.8em;margin-right:3px;filter:saturate(.6)}
 .ptab th .ih .pe{all:unset;cursor:pointer;color:var(--muted);font-size:.72rem;padding:0 3px;opacity:.7}.ptab th .ih .pe:hover{color:var(--gold);opacity:1}
 .gendlg{width:min(520px,92vw)}.ffdlg{width:min(620px,94vw)}
 .fflist{max-height:min(420px,60vh);overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 8px}
@@ -1303,9 +1305,11 @@ dialog.skilldlg{width:min(1240px,calc(100vw - 24px));max-height:calc(100vh - 32p
     <input class="input" id="colName" style="width:100%" autocomplete="off">
     <label class="hintx" for="colSrc" style="display:block;margin-top:10px">This column, one row per line (row titles from the table)</label>
     <textarea class="input" id="colSrc" rows="10" spellcheck="false" style="width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;margin-top:4px"></textarea>
+    <div class="row" id="colLinkRow" style="margin-top:10px;align-items:center"><span class="hintx" id="colLink"></span><span class="end"><button class="btn small" id="colImport" type="button" title="Pick a note (.md) and fill this column from its properties">Import…</button><button class="btn small" id="colUnlink" type="button" title="Keep the values, forget which note they came from">Unlink</button></span></div>
     <div class="row" style="margin-top:4px"><span class="hintx" id="colInfo"></span><span class="end"><button class="btn small" id="colRefill" type="button" title="Put the values above into this column">Fill from this text</button></span></div>
     <div class="row"><span class="end"><button class="btn small gold" id="colDone" type="button">Done</button></span></div>
   </dialog>
+  <input type="file" id="linkFile" accept=".md,.markdown,text/markdown,text/plain" multiple hidden>
   <dialog class="note gendlg" id="genDlg" aria-labelledby="genH">
     <h3 id="genH">Generate a column</h3>
     <label class="hintx" for="genTitle">Column title</label>
@@ -6519,12 +6523,12 @@ function propsTableHTML(pr, m = MDS.find(x=>x.key===mdSel)){
   const sw = `<div class="mdviews ptsw" role="tablist" aria-label="Properties view"><button type="button" role="tab" data-ptview="table" aria-selected="${ptView!=='list'}" title="One row per property, one column per item">Table</button><button type="button" role="tab" data-ptview="list" aria-selected="${ptView==='list'}" title="One row per item, grouped like a tree">List</button></div>`;
   if(ptView==='list' && m) return sw + listViewHTML(pr, m);
   return sw + `<div class="ptwrap" id="mdProps"><table class="ptab" style="min-width:${400 + 150*(inst.length+(m?.tpl?0:1))}px"><colgroup><col class="ck"><col class="ct">${m?.tpl?'':'<col class="cv">'}${inst.map(()=>'<col class="cv">').join('')}<col class="cx"></colgroup>
-    <thead><tr><th>Property</th><th>Type</th>${m?.tpl ? '' : '<th>' + (ptEditHead==='s' ? `<span class="ih"><input data-sn value="${esc(m?.name||'')}" aria-label="Note name"></span>` : (m?.tpl ? `<span class="ih" title="The template: every note of this kind has these properties. Leave it empty; a value here is used where a note leaves that property empty."><span class="hn">Template</span><button class="pe" type="button" data-ihe="s" title="Rename this file">✎</button></span>` : `<span class="ih" title="The note itself (the sample)"><span class="hn">${esc(m?.name||'Sample')}</span><button class="pe" type="button" data-ihe="s" title="Rename the note">✎</button></span>`)) + '</th>'}${inst.map((c,i)=>`<th>${ptEditHead===i ? `<span class="ih"><input data-in="${i}" value="${esc(c.name)}" aria-label="Column title"></span>` : `<span class="ih"><span class="hn">${esc(c.name)}</span><button class="pe" type="button" data-ihe="${i}" title="See what made this column, and rename it">✎</button><button class="px" type="button" data-inx="${i}" title="Remove this column">✕</button></span>`}</th>`).join('')}<th></th></tr></thead><tbody>
+    <thead><tr><th>Property</th><th>Type</th>${m?.tpl ? '' : '<th>' + (ptEditHead==='s' ? `<span class="ih"><input data-sn value="${esc(m?.name||'')}" aria-label="Note name"></span>` : (m?.tpl ? `<span class="ih" title="The template: every note of this kind has these properties. Leave it empty; a value here is used where a note leaves that property empty."><span class="hn">Template</span><button class="pe" type="button" data-ihe="s" title="Rename this file">✎</button></span>` : `<span class="ih" title="The note itself (the sample)"><span class="hn">${esc(m?.name||'Sample')}</span><button class="pe" type="button" data-ihe="s" title="Rename the note">✎</button></span>`)) + '</th>'}${inst.map((c,i)=>`<th>${ptEditHead===i ? `<span class="ih"><input data-in="${i}" value="${esc(c.name)}" aria-label="Column title"></span>` : `<span class="ih">${c.link ? `<span class="lk" title="Linked to the note ${esc(c.link)}">🔗</span>` : ''}<span class="hn">${esc(c.name)}</span><button class="pe" type="button" data-ihe="${i}" title="See what made this column, its linked note, and rename it">✎</button><button class="px" type="button" data-inx="${i}" title="Remove this column">✕</button></span>`}</th>`).join('')}<th></th></tr></thead><tbody>
     ${pr.props.map((p,i)=>`<tr data-pr="${i}" data-k="${esc(p.k)}"><td class="k"><span class="kw"><input data-pc="k" value="${esc(p.k)}" aria-label="Property name"><button class="pe pedit" type="button" data-pedit="${esc(p.k)}" title="Edit this property: type, description, what it points to">✎</button></span></td><td class="t">${(()=>{ const fo = m?.src?.fields?.[p.k] || {}, g = guessType(m?.tpl ? (inst.find(c=>c.vals?.[p.k])?.vals[p.k] ?? p.v) : p.v), tos = ptrTo(fo);
       return `<span title="${fo.type?'Set by you':'Worked out from the values'}${fo.note?' · '+esc(fo.note):''}">${esc(T[fo.type||g]||'—')}</span>${tos.map(to=>`<small class="pto" title="Values here match ${esc(to.file==='md:'+m?.key?'this file':srcLabel(to.file))} › ${esc(to.prop)}">→ ${esc(to.file==='md:'+m?.key?'this file':(mdOfSrc(to.file)?.name)||to.file)} › ${esc(to.prop==='__name'?'name':to.prop)}</small>`).join('')}`; })()}</td>${m?.tpl ? '' : `<td><input data-pc="v" value="${esc(showV(p.v))}" aria-label="Sample value of ${esc(p.k)}"></td>`}${inst.map((c,ci)=>`<td class="iv"><input data-pc="iv" data-ii="${ci}" value="${esc(c.vals?.[p.k]??'')}" placeholder="${esc(showV(p.v))}" ${c.vals?.[p.k]!=null && c.vals[p.k]!=='' ? '' : 'title="Empty: showing the Sample value. Type to give this one its own."'} aria-label="${esc(c.name)}: ${esc(p.k)}"></td>`).join('')}<td><button class="px" type="button" data-prx title="Remove this property">✕</button></td></tr>`).join('')}
     ${ptAdding ? `<tr class="new"><td class="k"><input data-pc="nk" placeholder="property name" aria-label="New property name"></td><td class="t"></td>${m?.tpl ? '' : '<td><input data-pc="nv" placeholder="sample value" aria-label="New property sample value"></td>'}${inst.map(()=>'<td></td>').join('')}<td></td></tr>` : ''}
     </tbody></table></div>
-    <div class="ptbtns"><button class="btn small" type="button" id="ptAdd">＋ Add property</button><button class="btn small" type="button" id="ptGen" title="Add a column: give it a title and paste text to fill it">Generate…</button>${m && !m.tpl ? `<button class="btn small" type="button" id="ptTpl" title="Make this file a template for its kind of note: its values move into a column of their own, the template keeps only the property names, and each column is one real note">Make it a template</button>` : ''}<button class="btn small" type="button" id="ptFill" title="Fill every empty cell in the columns, worked out from the sample and the column's title"${inst.length?'':' disabled'}>Fill</button></div>`;
+    <div class="ptbtns"><button class="btn small" type="button" id="ptAdd">＋ Add property</button><button class="btn small" type="button" id="ptGen" title="Add a column: give it a title and paste text to fill it">Generate…</button><button class="btn small" type="button" id="ptLink" title="Pick one or more notes (.md, e.g. a few TRCs). Each becomes a linked column, filled from its properties">🔗 Import notes…</button>${m && !m.tpl ? `<button class="btn small" type="button" id="ptTpl" title="Make this file a template for its kind of note: its values move into a column of their own, the template keeps only the property names, and each column is one real note">Make it a template</button>` : ''}<button class="btn small" type="button" id="ptFill" title="Fill every empty cell in the columns, worked out from the sample and the column's title"${inst.length?'':' disabled'}>Fill</button></div>`;
 }
 /* List view of the properties table: one row per item (the Sample + every copy column), chosen properties as
    columns, rows grouped by up to two properties (PM notes: Project, then Parent). The group columns come first
@@ -6650,7 +6654,7 @@ let colI = null;
 function colText(c){ const v = c.vals||{}, rows = parseMd($('mdText').value).props.map(p=>p.k), extra = Object.keys(v).filter(k=>!rows.includes(k));
   return rows.concat(extra).map(k=>`${k}: ${v[k]!=null ? String(v[k]) : ''}`).join('\n'); }
 function openColDlg(i){ const m = MDS.find(x=>x.key===mdSel), c = m?.inst?.[i]; if(!c) return; colI = i;
-  $('colName').value = c.name; $('colSrc').value = colText(c); $('colInfo').textContent = ''; $('colDlg').showModal(); $('colName').focus(); }
+  $('colName').value = c.name; $('colSrc').value = colText(c); $('colInfo').textContent = ''; colLinkShow(c); $('colDlg').showModal(); $('colName').focus(); }
 $('colRefill').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key===mdSel); if(!m?.inst?.[colI]) return;
   const props = parseMd($('mdText').value).props, byN = new Map(props.map(p=>[keyNorm(p.k), p.k])), got = parsePaste($('colSrc').value.split('\n').map(l=>/:\s*$/.test(l) ? l+' \u0000' : l).join('\n')).map(p=>({k:p.k, v:p.v==='\u0000'?'':p.v}));
   if(!got.length){ $('colInfo').textContent = 'No “key: value” lines found.'; return; }
@@ -6660,6 +6664,30 @@ $('colRefill').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key
 async function colClose(){ const m = MDS.find(x=>x.key===mdSel), name = $('colName').value.trim(); $('colDlg').close();
   if(m?.inst?.[colI] && name && name!==m.inst[colI].name){ const inst = clone(m.inst); inst[colI].name = name; await saveMd({...m, inst}); filesKeep(); status(`Renamed the column to “${name}”.`); } }
 $('colDone').addEventListener('click', colClose);
+/* Linked columns: a column can be one real note. Importing reads the note's properties into the column and keeps
+   its file name (c.link) so the table shows 🔗 before the title. Several notes can be imported at once. */
+function colLinkShow(c){ $('colLink').textContent = c?.link ? `🔗 Linked note: ${c.link}${c.linkAt ? ' · imported '+c.linkAt : ''}` : 'Not linked to a note. Import picks one and fills this column from it.';
+  $('colImport').textContent = c?.link ? 'Switch note…' : 'Import…'; $('colUnlink').hidden = !c?.link; }
+let linkMode = 'new';
+function noteVals(text){ const vals = {}; parseMd(text).props.forEach(p=>{ vals[p.k] = Array.isArray(p.v) ? p.v.join(', ') : String(p.v??''); }); return vals; }
+function linkFill(c, fileName, text, props){ const byN = new Map(props.map(p=>[keyNorm(p.k), p.k])), got = noteVals(text), extra = [];
+  const base = n => String(n||'').replace(/\.(md|markdown|txt)$/i,''); if(c.link && c.name===base(c.link)) c.name = base(fileName);
+  c.vals = {}; delete c.src; delete c.at;
+  Object.entries(got).forEach(([k,v])=>{ const kk = byN.get(keyNorm(k)); if(!kk){ extra.push(k); byN.set(keyNorm(k), k); } if(v!=='') c.vals[kk||k] = v; });
+  c.link = fileName; c.linkAt = new Date().toISOString().slice(0,10); return extra; }
+$('linkFile').addEventListener('change', async e=>{ const files = [...e.target.files]; e.target.value = ''; const m = MDS.find(x=>x.key===mdSel); if(!m || !files.length) return;
+  const inst = clone(m.inst||[]), props = parseMd($('mdText').value).props, extras = new Set(); let added = 0, updated = 0;
+  const one = linkMode==='col' && inst[colI] ? inst[colI] : null;
+  for(const f of (one ? files.slice(0,1) : files)){ const text = await f.text();
+    let c = one || inst.find(x=>x.link===f.name); if(c) updated++; else { c = {id:'i'+Date.now().toString(36)+inst.length, name:f.name.replace(/\.(md|markdown|txt)$/i,'')}; inst.push(c); added++; }
+    linkFill(c, f.name, text, props.concat([...extras].map(k=>({k})))).forEach(k=>extras.add(k)); }
+  let text = $('mdText').value; extras.forEach(k=>{ text = fmSetRow(text, null, k, ''); });
+  const msg = (one ? `Filled “${one.name}” from ${one.link}` : [added && `Added ${added} linked column${added>1?'s':''}`, updated && `refreshed ${updated}`].filter(Boolean).join(', ')) + (extras.size ? `; new properties: ${[...extras].join(', ')}` : '') + '.';
+  await propsCommit(text, msg, {inst});
+  if(one && $('colDlg').open){ const c = MDS.find(x=>x.key===mdSel)?.inst?.[colI]; $('colSrc').value = colText(c||one); colLinkShow(c||one); $('colInfo').textContent = 'Imported.'; } });
+$('colImport').addEventListener('click', ()=>{ linkMode = 'col'; $('linkFile').multiple = false; $('linkFile').click(); });
+$('colUnlink').addEventListener('click', async ()=>{ const m = MDS.find(x=>x.key===mdSel); if(!m?.inst?.[colI]) return; const inst = clone(m.inst); delete inst[colI].link; delete inst[colI].linkAt;
+  await saveMd({...m, inst}); filesKeep(); colLinkShow(inst[colI]); $('colInfo').textContent = 'Unlinked. The values stay.'; });
 $('colDlg').addEventListener('cancel', e=>{ e.preventDefault(); colClose(); });
 $('colName').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); colClose(); } });
 $('genCancel').addEventListener('click', ()=>$('genDlg').close());
@@ -7090,6 +7118,7 @@ $('filesPane').addEventListener('click', async e=>{
     const own = m.name, kind = m.name; $('mdText').value = blankFront(txt);
     await saveMd({...m, tpl:true, name:kind.trim()||m.name, text:blankFront(txt), inst:[{id:'i'+Date.now().toString(36), name:own.trim()||m.name, vals}, ...clone(m.inst||[])]});
     filesKeep?.(); status(`“${m.name}” is a template now. Its values moved into the first column, “${own}”. Use ✎ to rename the file for what it is (TRC, POA…) and the column for the note it is.`); return; }
+  if(t.id==='ptLink' && m){ linkMode = 'new'; $('linkFile').multiple = true; $('linkFile').click(); return; }
   if(t.id==='ptGen' && m){ $('genTitle').value = ''; $('genText').value = ''; $('genNew').checked = false; genPreview(); $('genDlg').showModal(); $('genTitle').focus(); return; }
   if(t.id==='ptFill' && m){ const props = parseMd($('mdText').value).props; let n = 0;
     const inst = clone(m.inst||[]).map(c=>{ const vals = {...(c.vals||{})}; props.forEach(p=>{ if(vals[p.k]==null || vals[p.k]===''){ vals[p.k] = smartFill(showV(p.v), m.name, c.name, p.k); n++; } }); return {...c, vals}; });
