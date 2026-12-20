@@ -2838,6 +2838,7 @@ function menuTree(){
       K.push({id:'count', label:b.kind==='tiles'?'Cards':'Files', choices:nums(1,24), cur:b.items.length, set:v=>{
         const n=+v; while(b.items.length<n) b.items.push(blank()); if(b.items.length>n) b.items.length=n; }});
       if(b.kind==='names') K.push({id:'shuffle', label:'New random names', run:()=>{ b.items = randomNames(b.items.length); }});
+      if(b.source?.from) K.push({id:'allrows', label:'Live: how many', choices:[['','As many as designed'],['all','One for every note row']], cur:b.allRows?'all':'', set:v=>{ if(v) b.allRows = true; else delete b.allRows; }});
       K.push({id:'perrow', label:'Per row (at most)', choices:[['','Auto'],...nums(1,8)], cur:b.perRow||'', set:v=>{ delete b.cw; if(v) b.perRow=+v; else delete b.perRow; }});
       if(b.cw) K.push({id:'cardw', label:'Card width', choices:[['set',`${b.cw}px (dragged)`],['','Auto']], cur:'set', set:v=>{ if(!v) delete b.cw; }});
     }
@@ -3009,10 +3010,10 @@ function bitMenu(w, b, many){
 /* Chip buttons: ist[i].btn = 1 turns a chip into a button; ist[i].go = 'dash:<saved dashboard>' | 'url:<link>' | 'note:<Obsidian note>'
    says what it opens. Buttons work in Preview. Opening a dashboard remembers where you came from, so Back returns there. */
 const navStack = [];
-const goLabel = g => !g ? '' : g.startsWith('dash:') ? `Opens the dashboard “${g.slice(5)}”` : g.startsWith('note:') ? `Opens the note “${g.slice(5)}” in Obsidian` : g.startsWith('link:') ? `Opens the link it reads${g.slice(5)?` (${g.slice(5)})`:''}` : g.startsWith('tab:') ? `Goes to the tab “${g.slice(4)}”` : `Opens ${g.slice(4)}`;
+const goLabel = g => !g ? '' : g.startsWith('dash:') ? `Opens the dashboard “${g.slice(5)}”` : g.startsWith('note:') ? `Opens the note “${g.slice(5)}” in Obsidian` : g.startsWith('link:') ? `Opens the link it reads${g.slice(5)?` (${g.slice(5)})`:''}` : g.startsWith('tab:') ? `Goes to the tab “${g.slice(4)}”` : g.startsWith('skills') ? 'Opens the skill tree and coursework of all projects' : `Opens ${g.slice(4)}`;
 /* Where a block takes you when clicked (the "out" side of Connections): b.go = 'link:<property?>' | 'note:<name>' | 'dash:<dashboard>' | 'tab:<tab name>' | 'url:<link>'.
    A card's first block holds it for the whole card. Works in Preview. */
-const GO_KINDS = [['link','The link it reads','#d9b56a','Opens whatever page its property points to (pmLink, poaLink…)'],['note','An Obsidian note','#9b7bd4','Always opens the same note'],['dash','A dashboard','#5bc6c9','Opens another saved dashboard, with Back'],['tab','A tab','#7ad8a8','Switches to a tab in this dashboard'],['url','A web link','#ff8fb0','Opens a website']];
+const GO_KINDS = [['skills','The skill tree (all projects)','#e08a5b','Opens the Skills tab: every skill and course, across all projects'],['link','The link it reads','#d9b56a','Opens whatever page its property points to (pmLink, poaLink…)'],['note','An Obsidian note','#9b7bd4','Always opens the same note'],['dash','A dashboard','#5bc6c9','Opens another saved dashboard, with Back'],['tab','A tab','#7ad8a8','Switches to a tab in this dashboard'],['url','A web link','#ff8fb0','Opens a website']];
 const goCol = g => (GO_KINDS.find(k=>k[0]===String(g||'').split(':')[0])||[])[2] || '#6e5a8f';
 const goLead = (w, b) => b.card ? (w.blocks.find(x=>x.card===b.card) || b) : b;
 const goOf = (w, b) => goLead(w, b).go || '';
@@ -3040,6 +3041,7 @@ function blockGo(w, b){ const g = goOf(w, b); if(!g) return false;
     if(m){ status(`Opens “${m[1].split('/').pop()}” in Obsidian.`); chipGo('note:'+m[1].trim()); return true; }
     if(/^(https?:|obsidian:|www\.)/i.test(v)){ chipGo('url:'+v); return true; }
     status(`Opens “${v}” in Obsidian.`); chipGo('note:'+v); return true; }
+  if(g.startsWith('skills')){ setTab('skills'); status('The skill tree and coursework, across all projects.'); return true; }
   if(g.startsWith('tab:')){ const name = g.slice(4), tw = widgets.find(x=>x.tabs?.includes(name));
     if(!tw){ status(`There's no tab called “${name}” on this dashboard.`); return true; }
     wTab.set(tw.uid, tw.tabs.indexOf(name)); render(); document.querySelector(`#canvas>.w[data-i="${widgets.indexOf(tw)}"]`)?.scrollIntoView({block:'nearest', behavior:'smooth'}); status(`Went to the tab “${name}”.`); return true; }
@@ -3058,6 +3060,7 @@ function openSaved(v, push){
 function backState(){ const bb = $('backBtn'); if(!bb) return; bb.disabled = !navStack.length; bb.title = navStack.length ? `Back to “${navStack[navStack.length-1]}”` : 'Back (opens the dashboard you came from)'; }
 function chipGo(g){
   if(!g) return;
+  if(g.startsWith('skills')){ setTab('skills'); return; }
   if(g.startsWith('dash:')){ const v = g.slice(5); if(!openSaved(v, true)) status(`There's no saved dashboard called “${v}”.`); else status(`Opened “${v}”. Back returns to where you were.`); return; }
   let url = g.startsWith('note:') ? 'obsidian://open?file='+encodeURIComponent(g.slice(5)) : g.slice(4).trim();
   if(g.startsWith('url:') && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://'+url;
@@ -3519,6 +3522,12 @@ let liveRowsDepth = 0;
    weather, inventory) isn't tied to a project, so all its rows count. */
 /* a cable can name one row of its file (source.row): that note only, e.g. the Skills file's “UI design” */
 const pickRow = (rows, row) => !row || !rows ? rows : rows.filter(r=>pmSlug(r.name)===pmSlug(row) || pmSlug(r.get('title')||'')===pmSlug(row));
+/* a cable can keep only some rows: source.where = "status = Paused", "status != Done", "group = A | B", several joined with , or "and" */
+function whereRows(rows, where){ if(!rows || !String(where||'').trim()) return rows;
+  const norm = v => { v = String(v ?? '').trim(); if(/\[\[/.test(v)) v = lvShow(v); return v.toLowerCase(); };
+  const cl = String(where).split(/\s*(?:,|;|\band\b)\s*/i).map(x=>/^(.+?)\s*(!=|=)\s*(.*)$/.exec(x.trim())).filter(Boolean).map(m=>({k:m[1].trim(), neg:m[2]==='!=', vs:m[3].split('|').map(v=>v.trim().toLowerCase())}));
+  return rows.filter(r=>cl.every(c=>{ const v = norm(c.k==='name' ? r.name : r.get(c.k)), hit = c.vs.some(x=>x===v); return c.neg ? !hit : hit; })); }
+const cabRowsOf = c => whereRows(c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from), c.where);
 const rowNames = from => (liveRows(from, true)||[]).map(r=>r.name);
 const WORK_KEYS = ['pmLink','projectId','projects','project'];
 const isPmProjRow = r => /^true$/i.test(String(r.get('pm-project')));
@@ -3547,7 +3556,10 @@ const liveDate = v => { const m = /^(\d{4})-(\d{2})-(\d{2})(T[\d:.]+Z?)?$/.exec(
 const liveNum = v => { const n = parseFloat(String(v).replace(/[^\d.\-]/g,'')); return isFinite(n) ? n : null; };
 const liveDone = r => /^(done|complete|completed|cancelled|true|yes|x)$/i.test(String(r.get('status')||r.get('done')||'')) || !!String(r.get('completed')||'').trim();
 function liveFill(b){
-  const cs = cablesOf(b).map(c=>({...c, rows:c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from)})).filter(c=>c.rows?.length); if(!cs.length) return false;
+  const cs0 = cablesOf(b).map(c=>({...c, rows:cabRowsOf(c)})), cs = cs0.filter(c=>c.rows?.length);
+  if(!cs.length){ const z = x => typeof x==='string' ? cableToks(x, b) : x;   // a filter that keeps nothing: {count} reads 0, cards and lines show nothing (not the sample)
+    if(cs0.some(c=>c.where && c.rows)){ if(Array.isArray(b.items) && b.items.some(x=>typeof x==='string' && hasTok(x)) && !b.items.some(rowTokIn) || ['heading','text'].includes(b.kind) && hasTok(b.text)){ if(Array.isArray(b.items)) b.items = b.items.map(z); else b.text = z(b.text); return true; }
+      if(['tiles','list','names','files','chips'].includes(b.kind)){ b.items = []; return true; } } return false; }   // a filter that keeps nothing shows nothing, not the sample
   const isB = v => /^(true|false|yes|no)$/i.test(String(v??'').trim());   // a yes/no property picks the rows that say yes
   const valsOf = c => { if(c.what==='#done') return [String(c.rows.filter(liveDone).length)]; if(c.what==='#count') return [String(c.rows.length)];
     const raw = c.rows.map(r=>c.what ? r.get(c.what) : r.name), bool = c.what && raw.some(v=>String(v).trim()) && raw.every(v=>!String(v).trim() || isB(v));
@@ -3562,7 +3574,7 @@ function liveFill(b){
   if(['tiles','list','names','dropdown'].includes(b.kind) && tplItems.length && (main.rows.length>1 || tplItems.length===1)){
     const tpl = tplItems, blank = x => !String(typeof x==='string' ? x : Object.values(x).filter(v=>typeof v==='string').join('')).replace(/[☐☑·\s]/g,'');
     b.items = main.rows.map((r,k)=>{ const t = tpl[k % tpl.length]; return typeof t==='string' ? rowFill(t, r) : Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? rowFill(v, r) : v])); }).filter(x=>!blank(x));   // a row with nothing filled in is left out
-    if(n0 && b.items.length>n0) b.items = b.items.slice(0, n0); return true; }
+    if(n0 && !b.allRows && b.items.length>n0) b.items = b.items.slice(0, n0); return true; }
   if(b.kind==='tiles' && Array.isArray(b.items) && b.items.some(rowTokIn)){ b.items = b.items.map(t=>Object.fromEntries(Object.entries(t).map(([kk,v])=>[kk, typeof v==='string' ? sub(v) : v]))); return true; }
   if(['heading','text','textbox'].includes(b.kind) && hasTok(b.text)){ b.text = sub(b.text); return true; }
   if(['chips','list','dropdown','search','names'].includes(b.kind) && worded(b.items)){ b.items = b.items.map(sub); if(hasTok(b.text)) b.text = sub(b.text); return true; }
@@ -3738,11 +3750,11 @@ const hasTok = x => typeof x==='string' && /\{[a-z0-9_.-]+\}/i.test(x);
 /* a {word} that isn't a shared token but names a property one of the block's own cables reads (e.g. {name} on a heading
    plugged into Character › name) is filled from that cable, so the wire drawn in Connections is the one Live view uses */
 function cableOf(b, name){ return cablesOf(b).find(c=>c.what && String(c.what).toLowerCase()===String(name).toLowerCase()) || null; }
-function cableVal(c){ const rows = c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); let v = rows?.[0] ? String(rows[0].get(c.what) ?? '').trim() : '';
+function cableVal(c){ const rows = cabRowsOf(c); let v = rows?.[0] ? String(rows[0].get(c.what) ?? '').trim() : '';
   if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; }
 /* {name} = the row's name, {count} = how many rows the block's first cable reads, {done} = how many of them are done */
 const CAB_EXTRA = /^(name|count|done|check)$/i;
-function cabRows(b){ const c = cablesOf(b)[0]; if(!c) return null; return c.row ? pickRow(liveRows(c.from, true), c.row) : liveRows(c.from); }
+function cabRows(b){ const c = cablesOf(b)[0]; if(!c) return null; return cabRowsOf(c); }
 function cabExtra(b, n){ const rows = cabRows(b); if(!rows) return ''; n = n.toLowerCase();
   if(n==='count') return String(rows.length); if(n==='done') return String(rows.filter(liveDone).length);
   if(n==='check') return rows[0] ? (liveDone(rows[0]) ? '☑' : '☐') : ''; return String(rows[0]?.get('name') ?? '').trim() || rows[0]?.name || ''; }
@@ -3753,7 +3765,7 @@ function rowFill(s, r){ return String(s).replace(DTOK, (m, n) => { if(tokFind(n)
     if(k==='name') return String(r.get('name') ?? '').trim() || r.name; if(k==='check') return liveDone(r) ? '☑' : '☐';
     let v = String(r.get(n) ?? '').trim(); if(/\[\[/.test(v)) v = lvShow(v); else if(/^\d{4}-\d\d-\d\d/.test(v)) v = liveDate(v.slice(0,10)); return v; })
   .replace(/(\s*·\s*)+$/,'').replace(/^(\s*·\s*)+/,'').replace(/(\s*·\s*){2,}/g,' · '); }
-const rowTokIn = x => typeof x==='string' ? [...x.matchAll(DTOK)].some(m=>!tokFind(m[1])) : !!x && typeof x==='object' && Object.values(x).some(v=>typeof v==='string' && rowTokIn(v));
+const rowTokIn = x => typeof x==='string' ? [...x.matchAll(DTOK)].some(m=>!tokFind(m[1]) && !/^(count|done)$/i.test(m[1])) : !!x && typeof x==='object' && Object.values(x).some(v=>typeof v==='string' && rowTokIn(v));
 function blockOfEl(el){ const tw = el.closest('.tokwords'); if(tw) return widgets[+tw.dataset.ww]?.blocks[+tw.dataset.wb] || null;
   const bl = el.closest('.blk[data-b]'), w = bl?.closest('.w[data-i]'); return w ? widgets[+w.dataset.i]?.blocks[+bl.dataset.b] || null : null; }
 function paintToks(root){
@@ -4512,12 +4524,12 @@ const CTYPES = [['','—'],['state','State (picks a bit\'s state)'],['data','Dat
 // b.source = {on, from, type, what, ready}: on = this block needs a live connection (older saves: having a source means on)
 const srcOn = b => !!(b.source && (b.source.on ?? !!b.source.from));
 // b.source.also = [{from, what}]: extra cables into the same block (a list fed by pinned + active projects)
-const cleanSrc = x => { const o = {...x}; ['from','type','what','row'].forEach(k=>{ if(!o[k]) delete o[k]; }); if(!o.ready || o.ready==='need') delete o.ready; if(!o.on) delete o.on;
+const cleanSrc = x => { const o = {...x}; ['from','type','what','row','where'].forEach(k=>{ if(!o[k]) delete o[k]; }); if(!o.ready || o.ready==='need') delete o.ready; if(!o.on) delete o.on;
   if(o.when){ const wn = {}; Object.entries(o.when).forEach(([k,v])=>{ if(Array.isArray(v) && v.some(x=>x)) wn[k] = v.map(x=>x||''); }); if(Object.keys(wn).length) o.when = wn; else delete o.when; } else delete o.when;
   if(Array.isArray(o.also)){ o.also = o.also.filter(a=>a && a.from).map(a=>({from:a.from, ...(a.what?{what:a.what}:{}), ...(a.row?{row:a.row}:{})})); if(!o.also.length) delete o.also; } else delete o.also;
   if(!o.from && o.also){ const [f, ...rest] = o.also; o.from = f.from; if(f.what) o.what = f.what; else delete o.what; if(rest.length) o.also = rest; else delete o.also; }   // nothing in the main plug: the next cable moves up
   return (o.on || o.from || o.type || o.what) ? o : null; };
-const cablesOf = b => { const s = b?.source; if(!s?.from) return []; return [{from:s.from, what:s.what, row:s.row, ci:0}, ...(s.also||[]).map((a,i)=>({from:a.from, what:a.what, row:a.row, ci:i+1}))]; };
+const cablesOf = b => { const s = b?.source; if(!s?.from) return []; return [{from:s.from, what:s.what, row:s.row, where:s.where, ci:0}, ...(s.also||[]).map((a,i)=>({from:a.from, what:a.what, row:a.row, ci:i+1}))]; };
 // blocks grouped into a card (b.card = shared id) count as one thing in Connections; the first one holds the source
 const connRowsOf = w => w.blocks.map((b,bi)=>[b,bi]).filter(([b,bi])=>b.kind!=='divider' && (!b.card || w.blocks.findIndex(x=>x.card===b.card)===bi));
 const unitLabel = (w, b) => { if(!b.card) return blockLabel(b);
@@ -4860,6 +4872,7 @@ function renderBayEd(){
     <select class="select mini" id="bayType" aria-label="Type">${CTYPES.map(([v,l])=>`<option value="${v}" ${v===(src.type||'')?'selected':''}>${v?l:'Type…'}</option>`).join('')}</select>
     <input class="input mini" id="bayWhat" list="sf-${src.from||'other'}" value="${esc(src.what||'')}" placeholder="What exactly: pick or type a field">
     ${src.from && rowNames(src.from).length>1 ? `<input class="input mini" id="bayRow" list="rows-bay" value="${esc(src.row||'')}" placeholder="Which note: any" title="Leave empty to read the note that fits the project it's working on, or pick one note of this file" style="width:140px;flex:none"><datalist id="rows-bay">${rowNames(src.from).map(n=>`<option value="${esc(n)}"></option>`).join('')}</datalist>` : ''}
+    ${src.from ? `<input class="input mini" id="bayWhere" value="${esc(src.where||'')}" placeholder="Only rows where… e.g. status = Paused" title="Keep only some rows: status = Paused, status != Done, group = A | B. Join several with a comma." style="width:200px">` : ''}
     <label class="hintx"><input type="checkbox" id="bayOn" ${srcOn(b)?'checked':''}> connect</label>
     <select class="select mini" id="bayReady">${READY.map(([v,l])=>`<option value="${v}" ${v===(src.ready||'need')?'selected':''}>${l}</option>`).join('')}</select>
     ${src.from?`<button class="btn small" id="bayUnplug" type="button">Unplug</button>`:''}
@@ -4963,6 +4976,7 @@ $('bayEd').addEventListener('change', e=>{ if(!bayPick) return;
     baySet(bayPick.wi, bayPick.bi, {what:v, ...(f?.type && !b.source?.type ? {type:f.type} : {})}); }
   if(e.target.id==='bayReady') baySet(bayPick.wi, bayPick.bi, {ready:e.target.value});
   if(e.target.id==='bayRow') baySet(bayPick.wi, bayPick.bi, {row:e.target.value.trim()});
+  if(e.target.id==='bayWhere') baySet(bayPick.wi, bayPick.bi, {where:e.target.value.trim()});
   if(e.target.id==='bayType') baySet(bayPick.wi, bayPick.bi, {type:e.target.value});
   if(e.target.id==='bayOn') baySet(bayPick.wi, bayPick.bi, e.target.checked ? {on:true} : {on:false, from:''});
   renderBay(); drawCables(); });
@@ -4970,7 +4984,7 @@ $('bayEd').addEventListener('change', e=>{ const sw = e.target.dataset?.swhen; i
   const [k,j] = sw.split('|').map(Number), b = widgets[bayPick.wi].blocks[bayPick.bi], when = JSON.parse(JSON.stringify(b.source?.when||{}));
   const n = statesOf(b).find(x=>x.k===k)?.names.length||0; when[k] = Array.from({length:n}, (_,i)=>when[k]?.[i]||''); when[k][j] = e.target.value.trim();
   baySet(bayPick.wi, bayPick.bi, {when, ...(b.source?.type ? {} : {type:'state'})}); renderBay(); drawCables(); }, true);
-$('bayEd').addEventListener('keydown', e=>{ if((e.target.id==='bayWhat'||e.target.id==='bayName') && e.key==='Enter'){ e.preventDefault(); e.target.blur(); } });
+$('bayEd').addEventListener('keydown', e=>{ if((e.target.id==='bayWhat'||e.target.id==='bayName'||e.target.id==='bayWhere') && e.key==='Enter'){ e.preventDefault(); e.target.blur(); } });
 $('bayEd').addEventListener('change', e=>{ const i = e.target.dataset.ai; if(i===undefined || !bayPick) return; e.stopImmediatePropagation();
   const b = widgets[bayPick.wi].blocks[bayPick.bi], also = (b.source.also||[]).map(a=>({...a})); also[+i][e.target.dataset.af] = e.target.value.trim(); baySet(bayPick.wi, bayPick.bi, {also}); renderBay(); drawCables(); }, true);
 $('bayEd').addEventListener('click', e=>{ const ad = e.target.dataset?.adel; if(ad!==undefined && bayPick){ const b = widgets[bayPick.wi].blocks[bayPick.bi]; baySet(bayPick.wi, bayPick.bi, {also:b.source.also.filter((_,k)=>k!==+ad)}); renderBay(); drawCables(); status('Unplugged that source.'); } });
